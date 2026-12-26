@@ -124,7 +124,7 @@ A counsellor works from one list, in order of who needs a reply.
 ## Check it yourself
 
 ```bash
-npm test                 # 35 tests: gates, tampering, forged webhooks, consent, production mode
+npm test                 # 36 tests: gates, tampering, forged webhooks, consent, production mode
 node scripts/load.ts     # 50 simulated PCs sending requests non-stop for 15 seconds
 ```
 

@@ -37,7 +37,7 @@ function Column({ c, me, setDrag, onDrop }: { c: any; me: Me; setDrag: (s: any) 
     <section className={over ? 'over' : ''} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={() => { setOver(false); onDrop(); }}>
       <h2>{STAGE[c.stage]}<span>{c.count}</span></h2>
       <ul ref={list} tabIndex={0} aria-label={`${STAGE[c.stage]} students`} onScroll={(e) => { const el = e.currentTarget; if (el.scrollHeight - el.scrollTop - el.clientHeight < 240) void next(); }}>
-        {items.map((s: any) => <li key={s.id} data-drag draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', 'student'); setDrag(s); }}><a href={`#/student/${s.id}`} draggable={false}><strong>{s.name}</strong><span>{s.program}</span><span className="foot">{s.unread ? <b>Waiting for reply</b> : me.role === 'counsellor' ? (s.stage === 'new' ? `Came ${ago(s.createdAt)}` : `Moved ${ago(s.stageAt)}`) : s.owner ?? 'Unassigned'}<i title="Readiness out of 100">{s.score.score}</i></span></a></li>)}
+        {items.map((s: any) => <li key={s.id} data-drag draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', 'student'); setDrag(s); }}><a href={`#/student/${s.id}`} draggable={false}><strong>{s.name}</strong><span>{s.program}</span><span className="foot">{s.unread ? <b>Waiting for reply</b> : me.role === 'counsellor' ? (s.stage === 'new' ? `Came ${ago(s.createdAt)}` : `Moved ${ago(s.stageAt)}`) : s.owner ?? 'Unassigned'}<i title="Readiness out of 100">Score {s.score.score}</i></span></a></li>)}
       </ul>
       <button className="btn small" onClick={() => openStage(c.stage)}><List size={16} />Detailed list</button>
     </section>

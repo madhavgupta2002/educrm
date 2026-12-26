@@ -8,7 +8,7 @@ import { cookie, createEnrolCode, endSessions, enrolDevice, guardStaff, requireD
 import { Deny, HANDLED, Router, clearLimit, rateLimit, text, type Ctx } from '../http.ts';
 import { subscribe } from '../live.ts';
 import { allocate, assign, captureLead, card, CARD_SQL, changed, erase, markMinor, openTexts, saveGuardianPhone, STAGES } from '../students.ts';
-import { channelReady, CHANNEL_NAMES, record, send, whatsappOpen, WHATSAPP_WINDOW } from '../gateway/index.ts';
+import { channelReady, CHANNEL_NAMES, noteOtherName, record, send, whatsappOpen, WHATSAPP_WINDOW } from '../gateway/index.ts';
 import { providers } from '../gateway/providers.ts';
 import { endRoom, forStaff, goLive, placeCall, relay, staffRoom, startVideo } from '../gateway/rooms.ts';
 import { asTemplate, fill, TEMPLATES } from '../templates.ts';
@@ -211,11 +211,12 @@ staff.on('POST', '/api/walkins', (c) => {
   const b = c.body;
   if (b.consent !== true) throw new Deny(400, 'no_consent', 'Read the notice to the visitor and tick the box once they agree.');
   const name = text(b.name, 80, 'the visitor’s name');
-  const { id, existing } = captureLead({
+  const { id, existing, otherName } = captureLead({
     name, phone: b.phone, email: b.email, city: text(b.city, 60, 'a city', false) || undefined, language: text(b.language, 30, 'a language', false) || undefined,
     program: text(b.program, 60, 'a programme', false) || undefined, source: 'Walk-in', isMinor: b.isMinor === true, consent: { what: 'Admission guidance', by: 'Student', via: 'Front desk' },
   });
   const s = get(`${CARD_SQL} WHERE s.id = ?`, id);
+  noteOtherName(id, otherName);
   record(s, { channel: 'walkin', direction: 'in', text: text(b.note, 500, 'a note', false) || 'Visited the admissions office', userId: c.user.id });
   log(c, 'student.walkin', id);
   const canOpen = c.user.role === 'manager' || (c.user.role === 'lead' ? s.team_id === c.user.team_id : s.owner_id === c.user.id);

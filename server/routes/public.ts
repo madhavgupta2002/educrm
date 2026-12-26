@@ -5,7 +5,7 @@ import { cookieKey, hmac, safeEqual } from '../crypto.ts';
 import { Deny, HANDLED, Router, rateLimit, text, type Ctx } from '../http.ts';
 import { hasTopic, publish, subscribe } from '../live.ts';
 import { captureLead, NOTICE, openTexts, recordConsent } from '../students.ts';
-import { receive, record } from '../gateway/index.ts';
+import { noteOtherName, receive, record } from '../gateway/index.ts';
 import { providers } from '../gateway/providers.ts';
 import { byToken, endRoom, goLive, guestTopic, relay } from '../gateway/rooms.ts';
 
@@ -37,11 +37,13 @@ publicRoutes.on('GET', '/gw/in/whatsapp', (c) => {
 function enquiry(c: Ctx, source: string, via: string) {
   const b = c.body;
   if (b.consent !== true) throw new Deny(400, 'no_consent', 'Tick the box so we may contact you.');
-  return captureLead({
+  const lead = captureLead({
     name: text(b.name, 80, 'your name'), phone: text(b.phone, 20, 'your phone number', false), email: text(b.email, 254, 'your email', false),
     city: text(b.city, 60, 'your city', false) || undefined, program: text(b.program, 60, 'a programme', false) || undefined,
     language: text(b.language, 30, 'a language', false) || undefined, isMinor: b.isMinor === true, source, consent: { what: 'Admission guidance', by: 'Student', via },
-  });
+  });  noteOtherName(lead.id, lead.otherName);
+  return lead;
+
 }
 /** The most asked-for courses come first on the website. */
 const rank = (p: string) => { const i = ['MBA', 'BBA', 'B.Com'].indexOf(p); return i < 0 ? 9 : i; };

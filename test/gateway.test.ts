@@ -81,6 +81,11 @@ test('someone already known who later says they are under 18 is locked', async (
   await fetch(`${s.url}/gw/enquiry`, { method: 'POST', body: JSON.stringify({ name: 'Late Tick', phone: '1055500777', consent: true, isMinor: true }) });
   const [after] = await find('10555 00777'); assert.equal(after.minor, true); assert.match(after.blocked, /under 18/);
 });
+test('two people sharing a phone: the second name is noted, never lost', async () => {
+  for (const name of ['Elder Sibling', 'Younger Sibling']) await vikram.post('/api/walkins', { name, phone: '1055599001', program: 'BBA', consent: true });
+  const [st] = await find('1055599001'), line = (await vikram.get(`/api/students/${st.id}`)).data.timeline;
+  assert.equal(st.name, 'Elder Sibling'); assert.ok(line.some((t: any) => /different name: Younger Sibling/.test(t.text ?? '')));
+});
 test('STOP ends all outreach on every channel', async () => {
   await hook('whatsapp', wa('911055500444', 'hello')); await hook('whatsapp', wa('911055500444', 'STOP'));
   const [st] = await find('10555 00444');

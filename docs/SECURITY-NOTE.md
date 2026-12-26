@@ -33,4 +33,4 @@
 - WhatsApp, SMS, email and phone companies carry the messages, so they see numbers. Sign data-processing terms with each.
 - This has been tested by its author, not by an outside security firm. Get an independent test before real student data goes in.
 
-**Proof:** 35 automated tests, and a drill on the Security page that sends nine attack attempts we wrote to the running server.
+**Proof:** 36 automated tests, and a drill on the Security page that sends nine attack attempts we wrote to the running server.

@@ -35,6 +35,12 @@ export function record(s: any, e: NewEvent): string {
   return id;
 }
 
+/** Two people can share one number. The counsellor sees the second name and can ask who is who. */
+export function noteOtherName(id: string, name?: string) {
+  const s = name && get('SELECT * FROM students WHERE id = ?', id);
+  if (s) record(s, { channel: 'system', direction: 'note', text: `Same phone or email, different name: ${name}. This may be another person.` });
+}
+
 const STOP = /^\s*(stop|unsubscribe|band karo|बंद करो|रोकें)\s*[.!]?\s*$/i;
 
 export function receive(m: Inbound): { studentId?: string; duplicate?: boolean; room?: any } {

@@ -22,7 +22,7 @@ export function findByContact(phone?: string | null, email?: string | null): any
 }
 
 /** One person, one record: a known number or address joins the existing timeline instead of making a second lead. */
-export function captureLead(l: NewLead): { id: string; existing: boolean } {
+export function captureLead(l: NewLead): { id: string; existing: boolean; otherName?: string } {
   const phone = normalisePhone(l.phone ?? undefined), email = normaliseEmail(l.email ?? undefined);
   if (!phone && !email) throw new Deny(400, 'no_contact', 'Add a 10-digit phone number or an email address.');
   const now = l.at ?? Date.now();
@@ -35,7 +35,9 @@ export function captureLead(l: NewLead): { id: string; existing: boolean } {
       if (l.isMinor && !known.is_minor) markMinor(known.id);
       recordConsent(known.id, l.consent, now);
       changed(known);
-      return { id: known.id, existing: true };
+      // Families share phones. Say so on the timeline instead of losing the second name.
+      const same = l.name.trim().toLowerCase() === known.name.toLowerCase();
+      return { id: known.id, existing: true, otherName: same ? undefined : l.name.trim() };
     }
     const id = newId('stu'), { key, wrapped } = newStudentKey(id);
     run(`INSERT INTO students (id, name, city, language, program, source, is_minor, stage_at, student_key,
