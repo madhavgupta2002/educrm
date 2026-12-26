@@ -41,7 +41,7 @@ export async function placeCall(s: any, user: User): Promise<Room> {
   if (!channelReady('call')) throw new Deny(503, 'not_connected', 'The office phone line is not connected yet. Ask your manager to add it.');
   const to = contactForSending(s, 'phone');
   const room = openRoom({ kind: 'call', direction: 'out', studentId: s.id, userId: user.id, media: config.demo ? 'browser' : 'exchange' }, 40_000);
-  if (config.demo) publish({ topic: `phone:${s.id}` }, 'ring', { token: room.token, from: 'Meridian University' });
+  if (config.demo) publish({ topic: `phone:${s.id}` }, 'ring', { token: room.token, from: 'IIM Bangalore' });
   else {
     try { await providers.voice.send({ to, text: '', room: room.id, extension: user.extension }); }
     catch (e) { rooms.delete(room.id); throw e; }

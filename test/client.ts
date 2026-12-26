@@ -44,6 +44,6 @@ export class Pc {
     const r = await this.post('/api/devices/enrol', { code, publicKey: await webcrypto.subtle.exportKey('jwk', this.key.publicKey) });
     this.deviceId = r.data.deviceId; return { ...r, code };
   }
-  login = (who: string, password = 'demo-test') => this.post('/api/login', { email: `${who}@meridian.example`, password });
+  login = (who: string, password = 'demo-test') => this.post('/api/login', { email: `${who}@iimb.example`, password });
   static async ready(url: string, who: string) { const pc = new Pc(url); await pc.register(); await pc.login(who); return pc; }
 }

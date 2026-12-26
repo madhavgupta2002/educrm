@@ -15,7 +15,8 @@ function Page() {
   useEffect(() => { void open('GET', '/gw/site').then(set); }, []);
   return (
     <>
-      <header className="bar"><strong>Meridian University</strong><span>Gurugram, Haryana</span></header>
+      <p className="demo-strip">Demo page for a hackathon. Not the official IIM Bangalore website.</p>
+      <header className="bar"><strong>IIM Bangalore</strong><span>Bengaluru, Karnataka</span></header>
       <main>
         <section className="hero"><h1>Admissions for 2027 are open.</h1>
           <ul>{site.programs.map((p) => <li key={p}>{p}</li>)}</ul></section>
@@ -28,7 +29,7 @@ function Page() {
             <label className="field"><span>Your question (optional)</span><textarea name="question" rows={3} /></label>
             <Agree notice={site.notice} />{err && <p className="error" role="alert">{err}</p>}<button className="btn main">Send my question</button></form>}</section>
       </main>
-      <footer>Demo site. Don’t enter real details.</footer>
+      <footer>Demo page. Don’t enter real details.</footer>
       <Chat site={site} />
     </>
   );

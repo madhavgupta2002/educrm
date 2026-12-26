@@ -43,7 +43,9 @@ function enquiry(c: Ctx, source: string, via: string) {
     language: text(b.language, 30, 'a language', false) || undefined, isMinor: b.isMinor === true, source, consent: { what: 'Admission guidance', by: 'Student', via },
   });
 }
-publicRoutes.on('GET', '/gw/site', () => ({ notice: NOTICE.slice(4), programs: all('SELECT programs FROM teams').flatMap((t) => t.programs.split('|')) }));
+/** The most asked-for courses come first on the website. */
+const rank = (p: string) => { const i = ['MBA', 'BBA', 'B.Com'].indexOf(p); return i < 0 ? 9 : i; };
+publicRoutes.on('GET', '/gw/site', () => ({ notice: NOTICE.slice(4), programs: all('SELECT programs FROM teams').flatMap((t) => t.programs.split('|')).sort((a, b) => rank(a) - rank(b)) }));
 publicRoutes.on('POST', '/gw/enquiry', (c) => {
   rateLimit(`enquiry:${c.ip}`, 20, 3600_000);
   const { id } = enquiry(c, 'Website', 'Website form');

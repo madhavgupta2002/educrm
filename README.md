@@ -2,7 +2,7 @@
 
 An admissions CRM that opens only inside the office, and puts every channel on one student timeline.
 
-Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore. All data in this repo is synthetic.
+Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore. All data in this repo is synthetic. IIM Bangalore is used only as the example college in the demo. This is not an official IIM Bangalore product.
 
 ![Architecture](docs/architecture.png)
 

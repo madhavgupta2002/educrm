@@ -19,8 +19,8 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || getMeta('demo_password') || `demo-${randomBytes(4).toString('hex')}`;
 
 const TEAMS = [
-  { id: 'ug', name: 'Undergraduate', programs: ['BBA', 'BCA', 'B.Com', 'B.Tech CSE'] },
-  { id: 'pg', name: 'Postgraduate', programs: ['MBA', 'MCA', 'M.Sc Data Science'] },
+  { id: 'ug', name: 'Undergraduate', programs: ['BBA', 'B.Com', 'BCA'] },
+  { id: 'pg', name: 'Postgraduate', programs: ['MBA', 'Executive MBA', 'M.Sc Data Science'] },
 ];
 const PEOPLE = [
   ['priya', 'Priya Nair', 'counsellor', 'ug', 'English|Hindi|Malayalam'], ['arjun', 'Arjun Mehta', 'counsellor', 'ug', 'English|Hindi|Gujarati'],
@@ -35,13 +35,15 @@ export const PERSONAS = [
 ];
 const FIRST = 'Aditi Akash Ananya Aniket Anjali Ayaan Bhavna Chirag Deepika Devansh Divya Farhan Gauri Harsh Isha Jatin Kabir Karan Kiran Komal Kunal Lavanya Manav Manish Megha Mohit Naina Neel Neha Nisha Omkar Pallavi Parth Pooja Pranav Rahul Rhea Ritika Riya Rohit Sahil Sakshi Samar Shreya Siddharth Simran Sneha Sohail Tanvi Tara Uday Varun Vidya Yash Zoya'.split(' ');
 const LAST = 'Agarwal Ansari Bhat Bose Chauhan Chopra Das Desai Dutta Fernandes Ghosh Goyal Gupta Iyer Jain Jha Kaur Khan Kulkarni Kumar Malhotra Menon Mishra Nair Pandey Patel Patil Pillai Rao Rathore Reddy Saxena Sen Shah Singh Sinha Thakur Tiwari Varma Yadav'.split(' ');
+// Most enquiries are for MBA, BBA and B.Com.
+const POPULAR = ['MBA', 'MBA', 'MBA', 'MBA', 'BBA', 'BBA', 'BBA', 'BBA', 'B.Com', 'B.Com', 'B.Com', 'Executive MBA', 'BCA', 'M.Sc Data Science'];
 const CITIES: [string, string][] = [['Delhi', 'Hindi'], ['Gurugram', 'Hindi'], ['Lucknow', 'Hindi'], ['Jaipur', 'Hindi'], ['Patna', 'Hindi'], ['Kolkata', 'Bengali'], ['Chennai', 'Tamil'], ['Hyderabad', 'Telugu'], ['Kochi', 'Malayalam'], ['Pune', 'Marathi'], ['Nagpur', 'Marathi'], ['Surat', 'Gujarati'], ['Ludhiana', 'Punjabi'], ['Bengaluru', 'English'], ['Indore', 'Hindi']];
 const SOURCES = ['Website', 'Website', 'Website', 'WhatsApp', 'WhatsApp', 'Education fair', 'Education fair', 'Partner portal', 'Partner portal', 'Walk-in', 'Referral', 'Phone call'];
 const LOST = ['Joined another college', 'Fees too high', 'Stopped replying', 'Wants a different city'];
 
 type Talk = [NewEvent['channel'], 'in' | 'out', string, Partial<NewEvent>?];
 const TALKS: Talk[][] = [
-  [['whatsapp', 'in', 'Hi, what is the total fee for the course?'], ['whatsapp', 'out', 'Hello! It can be paid in four parts. Shall I share the scholarship slabs too?'], ['whatsapp', 'in', 'Yes please, I got 86% in 12th'], ['call', 'out', '', { outcome: 'Interested', durationS: 312 }]],
+  [['whatsapp', 'in', 'Hi, what is the total fee for the course?'], ['whatsapp', 'out', 'Hello! It can be paid in parts. Shall I share the scholarship slabs too?'], ['whatsapp', 'in', 'Yes please, I got 86% in 12th'], ['call', 'out', '', { outcome: 'Interested', durationS: 312 }]],
   [['email', 'in', 'Question about eligibility\n\nI have a gap year after Class 12. Can I still apply?'], ['email', 'out', 'Yes, one gap year is fine. Please keep a short written reason ready for the interview.'], ['sms', 'out', 'Your counselling slot is confirmed for tomorrow, 11 am.']],
   [['call', 'in', '', { outcome: 'Talked', durationS: 188 }], ['whatsapp', 'out', 'Good talking to you. Here are the documents to keep ready: marksheets, photo ID and one passport photo.'], ['whatsapp', 'in', 'Thank you, will arrange by Friday']],
   [['webchat', 'in', 'Do you have hostel for girls?'], ['webchat', 'out', 'Yes, two hostels on campus with 24-hour security. Would you like to see the rooms on a video call?'], ['video', 'out', '', { outcome: 'Talked', durationS: 640 }]],
@@ -75,12 +77,12 @@ export function seed() {
     for (const t of TEAMS) run('INSERT INTO teams VALUES (?,?,?)', t.id, t.name, t.programs.join('|'));
     const hash = hashPassword(DEMO_PASSWORD);
     PEOPLE.forEach(([id, name, role, team, langs], i) =>
-      run('INSERT INTO users (id, name, email, role, team_id, pass_hash, languages, extension) VALUES (?,?,?,?,?,?,?,?)', id, name, `${id}@meridian.example`, role, team, hash, langs, String(201 + i)));
+      run('INSERT INTO users (id, name, email, role, team_id, pass_hash, languages, extension) VALUES (?,?,?,?,?,?,?,?)', id, name, `${id}@iimb.example`, role, team, hash, langs, String(201 + i)));
 
     for (let i = 0; i < 168; i++) {
       const age = i < 6 ? between(0.014, 0.09) : i < 12 ? between(0.15, 0.9) : between(1, 44), born = now - age * DAY;
       const [city, language] = pick(CITIES), name = `${pick(FIRST)} ${pick(LAST)}`, source = pick(SOURCES);
-      const program = rnd() < 0.05 ? UNKNOWN_PROGRAM : pick(pick(TEAMS).programs);
+      const program = rnd() < 0.05 ? UNKNOWN_PROGRAM : pick(POPULAR);
       const number = phone(), mail = rnd() < 0.7 ? `${name.toLowerCase().replace(' ', '.')}${i}@example.com` : null;
       later(born, () => {
         const { id } = captureLead({ name, phone: number, email: mail, city, language: rnd() < 0.6 ? language : 'English', program, source, isMinor: i % 23 === 7, at: born, consent: { what: 'Admission guidance', by: 'Student', via: source === 'Walk-in' ? 'Front desk' : `${source} form` } });
@@ -101,8 +103,8 @@ export function seed() {
       });
     };
     hero('aarav.sharma', 9, { name: 'Aarav Sharma', program: 'BBA', city: 'Gurugram', language: 'Hindi', source: 'Website' });
-    hero('fatima.sheikh', 3, { name: 'Fatima Sheikh', program: 'BCA', city: 'Lucknow', language: 'Hindi', source: 'WhatsApp' });
-    hero('kavya.reddy', 14, { name: 'Kavya Reddy', program: 'B.Tech CSE', city: 'Hyderabad', language: 'English', source: 'Referral' });
+    hero('fatima.sheikh', 3, { name: 'Fatima Sheikh', program: 'B.Com', city: 'Lucknow', language: 'Hindi', source: 'WhatsApp' });
+    hero('kavya.reddy', 14, { name: 'Kavya Reddy', program: 'BBA', city: 'Hyderabad', language: 'English', source: 'Referral' });
     hero('ishita.verma', 0.03, { name: 'Ishita Verma', program: 'BBA', city: 'Jaipur', language: 'Hindi', source: 'Education fair', isMinor: true });
     hero('rohan.das', 0.006, { name: 'Rohan Das', program: 'B.Com', city: 'Kolkata', language: 'English', source: 'Website' });
     jobs.sort((a, b) => a.at - b.at).forEach((j) => j.go());
@@ -143,8 +145,8 @@ export function seed() {
     say(a, ['whatsapp', 'in', 'Yes please. Papa is asking if the fee can be paid in two parts?'], now - 11 * MIN);
 
     const f = heroes['fatima.sheikh'];
-    say(f, ['whatsapp', 'in', 'Hello, is BCA with data science available?'], now - 3 * DAY + MIN);
-    say(f, ['whatsapp', 'out', 'Hello Fatima, yes. Data science starts in the second year. Would you like the syllabus?'], now - 3 * DAY + 6 * MIN);
+    say(f, ['whatsapp', 'in', 'Hello, does B.Com include financial analytics?'], now - 3 * DAY + MIN);
+    say(f, ['whatsapp', 'out', 'Hello Fatima, yes. It starts in the second year. Would you like the syllabus?'], now - 3 * DAY + 6 * MIN);
     say(f, ['whatsapp', 'in', 'Yes. Please call my mother also, her number is 10410 88321'], now - 34 * MIN);
 
     const k = heroes['kavya.reddy'];

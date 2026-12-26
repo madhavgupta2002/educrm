@@ -13,8 +13,8 @@ const first = !get('SELECT 1 FROM users');
 if (first) {
   console.log('No accounts yet. The first account is the manager.\n');
   if (!get('SELECT 1 FROM teams')) {
-    run('INSERT INTO teams VALUES (?,?,?)', 'ug', 'Undergraduate', 'BBA|BCA|B.Com|B.Tech CSE');
-    run('INSERT INTO teams VALUES (?,?,?)', 'pg', 'Postgraduate', 'MBA|MCA|M.Sc Data Science');
+    run('INSERT INTO teams VALUES (?,?,?)', 'ug', 'Undergraduate', 'BBA|B.Com|BCA');
+    run('INSERT INTO teams VALUES (?,?,?)', 'pg', 'Postgraduate', 'MBA|Executive MBA|M.Sc Data Science');
   }
 }
 const role = first ? 'manager' : await ask('Role (counsellor, lead or manager)', (v) => ['counsellor', 'lead', 'manager'].includes(v), 'Type one of the three.');
