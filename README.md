@@ -51,7 +51,7 @@ Code: [guard.ts](server/guard.ts), [crypto.ts](server/crypto.ts), [audit.ts](ser
 
 ### One CRM for every channel, 25 marks
 
-Calls, WhatsApp, SMS, email, web chat, video and walk-ins share one timeline. The student's phone on the right is part of the demo.
+Calls, WhatsApp, SMS, email, web chat, video and walk-ins share one timeline. The phone in the red frame is a demo view of the student's side.
 
 ![One timeline beside the student's phone](docs/screenshots/timeline.png)
 
@@ -95,7 +95,7 @@ A counsellor works from one list, in order of who needs a reply.
 ## Check it yourself
 
 ```bash
-npm test                 # 30 tests: gates, tampering, forged webhooks, consent, production mode
+npm test                 # 31 tests: gates, tampering, forged webhooks, consent, production mode
 node scripts/load.ts     # 50 simulated PCs sending requests non-stop for 15 seconds
 ```
 
@@ -119,6 +119,7 @@ Or sign in as **Manager**, open **Security** and press **Run the drill**. It sen
 | Database | SQLite, built into Node | One file, no database server. Contacts and messages in it are encrypted |
 | Screens | React 19, Vite | Fonts and icons are bundled, so no outside requests |
 | Live updates | Server-sent events over signed requests | Works behind any proxy |
+| Private-number check | Text patterns (regex) in [contacts.ts](server/contacts.ts) | Finds phone numbers, emails and UPI IDs without sending text to an AI |
 | Calls and video | WebRTC | Direct between browsers, no per-minute fee |
 
 ```

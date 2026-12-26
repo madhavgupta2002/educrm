@@ -6,6 +6,7 @@ import { Deny, HANDLED, Router, rateLimit, text } from '../http.ts';
 import { publish, subscribe } from '../live.ts';
 import { openTexts } from '../students.ts';
 import { DEMO_PASSWORD, PERSONAS, reseed } from '../seed.ts';
+import { ringingCall } from '../gateway/rooms.ts';
 import { acceptWebhook } from './public.ts';
 
 /**
@@ -50,7 +51,7 @@ demoRoutes.on('GET', '/demo/phone/:id', (c) => {
   const rows = all(`SELECT id, channel, direction, body_enc, outcome, duration_s AS durationS, at FROM events WHERE student_id = ? AND direction != 'note' ORDER BY at DESC, rowid DESC LIMIT 60`, s.id).reverse();
   return { id: s.id, name: s.name, hasEmail: !!s.email_mask, items: openTexts(s, rows) };
 });
-demoRoutes.on('GET', '/demo/phone/:id/stream', (c) => { const s = student(c.params.id); subscribe(c.res, { topic: `phone:${s.id}` }); return HANDLED; });
+demoRoutes.on('GET', '/demo/phone/:id/stream', (c) => { const s = student(c.params.id); subscribe(c.res, { topic: `phone:${s.id}` }); const r = ringingCall(s.id); if (r) publish({ topic: `phone:${s.id}` }, 'ring', { token: r.token }); return HANDLED; });
 demoRoutes.on('POST', '/demo/phone/:id/say', (c) => {
   const s = student(c.params.id), body = text(c.body.text, 1000, 'a message');
   if (c.body.channel === 'sms') own('sms', { from: contact(s, 'phone'), text: body });

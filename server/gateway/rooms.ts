@@ -18,6 +18,8 @@ export type Room = {
 };
 const rooms = new Map<string, Room>();
 export const byToken = (token: string) => [...rooms.values()].find((r) => r.token === token);
+/** A call already ringing for this student, for a phone that opens after the first ring. */
+export const ringingCall = (studentId: string) => [...rooms.values()].find((r) => r.studentId === studentId && r.kind === 'call' && r.direction === 'out' && r.state === 'ringing');
 const topic = (r: Room) => `room:${r.token}`;
 const tell = (r: Room, type: string, data: unknown = {}) => {
   if (r.userId) publish({ userId: r.userId }, type, { room: r.id, data });

@@ -40,7 +40,8 @@ function App() {
   const hang = async () => { const c = call!; setCall(null); await room(c, 'POST', '/gw/room/leave').catch(() => {}); };
   const body = (t: string | null) => (t ?? '').split(/(https?:\/\/\S+)/).map((x, i) => { if (!/^https?:/.test(x)) return x; const u = new URL(x); return ['/join', '/consent'].includes(u.pathname) && u.host === location.host ? <a key={i} href={u.pathname + u.hash} {...(docked ? {} : { target: '_blank', rel: 'noreferrer' })}>{u.pathname === '/join' ? 'Join the video call' : 'Open the consent page'}</a> : <span key={i}>{x}</span>; });
   return (
-    <div className={docked ? 'wrap docked' : 'wrap'}>
+    <div className={docked ? 'wrap docked' : 'wrap alone'}>
+      {!docked && <p className="demo-label"><strong>DEMO VIEW</strong> Student’s phone</p>}
       <div className="pick"><label><span>Demo: you are now</span><select value={fresh ? '' : id} onChange={(e) => { setFresh(false); setId(e.target.value); }}>{fresh && <option value="">Someone new</option>}{d && !phones.some((p) => p.id === id) && <option value={id}>{d.name}</option>}{phones.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.program}</option>)}</select></label>
         <button onClick={() => setFresh(!fresh)} title="Write from a number EduCRM has never seen"><UserPlus size={17} /><span className="sr">New number</span></button></div>
       <div className="handset"><div className="screen">

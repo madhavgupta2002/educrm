@@ -81,6 +81,12 @@ test('a call rings the student, connects, and lands on the timeline', async () =
   assert.equal(last.channel, 'call'); assert.equal(last.outcome, 'Cancelled');
   assert.equal((await priya.post(`/api/events/${last.id}/outcome`, { outcome: 'Call back later' })).status, 200);
 });
+test('a phone opened after the first ring still rings', async () => {
+  const id = await hero('Aarav Sharma'), room = (await priya.post(`/api/students/${id}/call`)).data, stop = new AbortController();
+  const res = await fetch(`${s.url}/demo/phone/${id}/stream`, { signal: stop.signal }), reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let seen = ''; while (!seen.includes('"ring"')) { const { value, done } = await reader.read(); if (done) break; seen += value; }
+  assert.match(seen, /"type":"ring"/); stop.abort(); await priya.post(`/api/rooms/${room.id}/end`);
+});
 test('web chat shows a visitor only their own session, even for a known number', async () => {
   const start = await (await fetch(`${s.url}/gw/chat/start`, { method: 'POST', body: JSON.stringify({ name: 'Someone', phone: '1055500111', consent: true, text: 'new session' }) })).json() as any;
   const chat = await (await fetch(`${s.url}/gw/chat`, { headers: { 'x-chat-token': start.token } })).json() as any;
