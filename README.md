@@ -39,6 +39,10 @@ Student data opens only on a registered PC inside the office. From home, the rig
 
 ![A home laptop is refused](docs/screenshots/home.png)
 
+A counsellor's own phone is refused too, even on the office Wi-Fi. The red frame marks a demo view.
+
+![A counsellor's own phone is refused](docs/screenshots/own-phone.png)
+
 The manager's security drill sends nine real attacks to the live server. All nine are stopped and logged.
 
 ![Nine attacks stopped](docs/screenshots/drill.png)

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Footprints, LogOut, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Footprints, LogOut, Search } from 'lucide-react';
 import { api, ApiError, emit, isUnregistered, loadDevice, open, stream, whenClosed } from '../lib/api.ts';
 import { clock } from '../lib/time.ts';
 import { CallDesk } from './CallDesk.tsx';
@@ -55,7 +55,9 @@ export function App() {
 
   if (!ready) return null;
   const bar = demo && <DemoBar demo={demo} setDemo={setDemo} me={me} enter={enter} phone={phone} setPhone={setPhone} unregistered={isUnregistered()} />;
-  if (!me) return <div className="shell"><Door reason={closed} demo={demo} setDemo={setDemo} enter={enter} />{bar}<Toasts /></div>;
+  const door = <Door reason={closed} demo={demo} setDemo={setDemo} enter={enter} />;
+  // On "My own phone" the same refusal is shown the way a counsellor would see it, on a phone.
+  if (!me) return <div className="shell">{demo && isUnregistered() ? <div className="own-phone"><div className="own-phone-frame"><p className="demo-tag"><strong>DEMO VIEW</strong> Counsellor’s own phone</p><div className="handset">{door}</div></div></div> : door}{bar}<Toasts /></div>;
 
   const tabs = TABS[me.role], current = tab === 'student' ? 'students' : tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
   return (
@@ -73,7 +75,7 @@ export function App() {
             : current === 'security' ? <Security />
             : <Students me={me} />}
         </main>
-        {demo && phone && <PhoneDemo key={phoneFor} id={phoneFor} onClose={() => setPhone(false)} />}
+        {demo && phone && <aside className="dock" aria-label="Demo view: the student’s phone"><p className="demo-tag"><strong>DEMO VIEW</strong> Student’s phone</p><iframe title="The student’s phone" src={`/phone#${phoneFor ?? ''}`} key={phoneFor} allow="camera; microphone" /></aside>}
       </div>
       {bar}<Toasts />
     </div>
@@ -114,16 +116,3 @@ function Guarded({ me }: { me: Me }) {
   return <div className="watermark" aria-hidden style={{ backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` }} />;
 }
 
-/** Demo only: the student's side, framed in red so nobody takes it for part of the CRM. The red bar can be dragged. */
-function PhoneDemo({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const [at, setAt] = useState({ x: 0, y: 0 }), from = useRef<{ x: number; y: number } | null>(null);
-  return (
-    <aside className="phone-demo" aria-label="Demo view: the student’s phone" style={{ translate: `${at.x}px ${at.y}px` }}>
-      <header onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX - at.x, y: e.clientY - at.y }; }}
-        onPointerMove={(e) => from.current && setAt({ x: e.clientX - from.current.x, y: e.clientY - from.current.y })} onPointerUp={() => { from.current = null; }}>
-        <strong>DEMO VIEW</strong><span>Student’s phone</span><button aria-label="Close the student’s phone" onClick={onClose}><X size={18} /></button>
-      </header>
-      <iframe title="The student’s phone" src={`/phone#${id ?? ''}`} allow="camera; microphone" />
-    </aside>
-  );
-}
