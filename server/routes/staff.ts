@@ -92,12 +92,24 @@ staff.on('GET', '/api/students', (c) => {
   log(c, search ? 'list.search' : 'list.open', undefined, `Students, ${items.length} rows`);
   return { items, total, page, pageSize: config.pageSize };
 });
+const stageCards = (c: Ctx, stage: string, page = 0) => {
+  const { sql, args } = scope(c.user);
+  return all(`${CARD_SQL} WHERE ${sql} AND s.stage = ? AND s.erased_at IS NULL ORDER BY s.unread DESC, s.stage_at DESC, s.id LIMIT ? OFFSET ?`, ...args, stage, COLUMN_PAGE, page * COLUMN_PAGE).map(card);
+};
+const COLUMN_PAGE = 10;
+/** The next cards in one column, asked for as the person scrolls. */
+staff.on('GET', '/api/pipeline/:stage', (c) => {
+  if (!STAGES.includes(c.params.stage as any)) throw new Deny(404, 'bad_stage', 'No such stage');
+  const page = Math.max(1, Math.min(100, Math.floor(Number(c.url.searchParams.get('page'))) || 1));
+  log(c, 'list.open', undefined, `Pipeline, ${c.params.stage}, page ${page + 1}`);
+  return { items: stageCards(c, c.params.stage, page) };
+});
 staff.on('GET', '/api/pipeline', (c) => {
   const { sql, args } = scope(c.user);
   const counts = Object.fromEntries(all(`SELECT s.stage, COUNT(*) AS n FROM students s WHERE ${sql} AND s.erased_at IS NULL GROUP BY s.stage`, ...args).map((r) => [r.stage, r.n]));
   const columns = STAGES.filter((s) => s !== 'lost').map((stage) => ({
     stage, count: counts[stage] ?? 0,
-    items: all(`${CARD_SQL} WHERE ${sql} AND s.stage = ? AND s.erased_at IS NULL ORDER BY s.unread DESC, s.stage_at DESC LIMIT 8`, ...args, stage).map(card),
+    items: stageCards(c, stage),
   }));
   logView(c, 'list.open', 'Pipeline board');
   return { columns, lost: counts.lost ?? 0 };

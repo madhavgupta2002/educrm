@@ -4,12 +4,13 @@ import { ago } from '../lib/time.ts';
 import { Empty, Loading, Masked, STAGE, type Me } from './ui.tsx';
 
 // Kept in memory, not in the address bar, so a typed phone number never lands in browser history.
-let wanted = '';
+let wanted = '', wantedStage = '';
+export const openStage = (stage: string) => { wantedStage = stage; location.hash = '/students'; };
 export const search = (q: string) => { wanted = q; emit('search', q); };
 export function Students({ me }: { me: Me }) {
-  const [q, setQ] = useState(wanted), [stage, setStage] = useState(''), [page, setPage] = useState(0);
+  const [q, setQ] = useState(wanted), [stage, setStage] = useState(wantedStage), [page, setPage] = useState(0);
   useLive((t, d) => { if (t === 'search') { setQ(d); setPage(0); } });
-  useEffect(() => () => { wanted = ''; }, []);
+  useEffect(() => () => { wanted = ''; wantedStage = ''; }, []);
   const { data, error } = useApi(`/api/students?${new URLSearchParams({ q, stage, page: String(page) })}`, (t) => t === 'assigned');
   return (
     <div className="sheet">

@@ -63,6 +63,13 @@ test('a counsellor cannot open another counsellor’s student; role pages stay c
   assert.equal((await priya.post(`/api/students/${theirs}/assign`, { userId: 'priya' })).status, 403);
   assert.ok((await blocked()).includes('student.blocked'));
 });
+test('pipeline columns page through every student once, and only their own', async () => {
+  const col = (await priya.get('/api/pipeline')).data.columns.find((c: any) => c.count > 10) ?? (await priya.get('/api/pipeline')).data.columns[1];
+  const all = (await vikram.get('/api/pipeline')).data.columns.find((c: any) => c.count > 20), ids = all.items.map((i: any) => i.id);
+  for (let page = 1; ; page++) { const { items } = (await vikram.get(`/api/pipeline/${all.stage}?page=${page}`)).data; if (!items.length) break; assert.ok(items.length <= 10); ids.push(...items.map((i: any) => i.id)); }
+  assert.equal(ids.length, all.count); assert.equal(new Set(ids).size, all.count);
+  assert.ok((await priya.get(`/api/pipeline/${col.stage}?page=1`)).data.items.every((i: any) => i.ownerId === 'priya'));
+});
 test('every open is logged with who, where and which device', async () => {
   const st = (await priya.get('/api/students')).data.items[20];
   await priya.get(`/api/students/${st.id}`);
