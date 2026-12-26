@@ -1,0 +1,13 @@
+# Public demo with synthetic data. In Render: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: educrm-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    envVars:
+      - { key: DEMO_MODE, value: "1" }
+      - { key: TRUSTED_PROXIES, value: "1" }
+      - { key: STUN_URLS, value: "stun:stun.l.google.com:19302" }
+      - { key: DEMO_PASSWORD, generateValue: true }
