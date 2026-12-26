@@ -1,0 +1,17 @@
+{
+  "name": "educrm",
+  "version": "1.0.0",
+  "description": "An office-only admissions CRM: one student timeline for every channel.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "npm --prefix web install --no-audit --no-fund && npm --prefix web run build",
+    "demo": "DEMO_MODE=1 node server/index.ts",
+    "start": "node --env-file-if-exists=.env server/index.ts",
+    "setup": "node --env-file-if-exists=.env server/setup.ts",
+    "seed": "DEMO_MODE=1 node server/seed.ts",
+    "backup": "node --env-file-if-exists=.env scripts/backup.ts",
+    "test": "node --test 'test/*.test.ts'"
+  }
+}
