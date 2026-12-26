@@ -4,7 +4,32 @@ An admissions CRM that opens only inside the office, and puts every channel on o
 
 Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore. All data in this repo is synthetic. IIM Bangalore is used only as the example college in the demo. This is not an official IIM Bangalore product.
 
+**Who it is for:** a college admissions office. The demo uses IIM Bangalore as the example college.
+
+| Who | Use it to |
+|---|---|
+| Counsellors | Call, message and follow up with students |
+| Team leads | Share out new and late enquiries |
+| Managers | Track admissions, cost and security |
+
+## Architecture
+
 ![Architecture](docs/architecture.png)
+
+**APIs**
+
+| For | API | In this repo |
+|---|---|---|
+| WhatsApp | Meta WhatsApp Cloud API | Written, simulated in the demo |
+| SMS | MSG91 Flow API | Written, simulated in the demo |
+| Email | Any HTTP mail API | Written, simulated in the demo |
+| Phone calls | Asterisk ARI, with a SIP trunk | Written, simulated in the demo |
+| Calls and video in the browser | WebRTC | Working |
+| Registered PC key | WebCrypto | Working |
+| Messages coming in | `/gw/...` on port 8081 | Working |
+| Staff screens | `/api/...` on port 8443, live updates by server-sent events | Working |
+
+**Database:** SQLite, one file (`educrm.db`), ten tables: `students`, `events` (every message, call and note), `consents`, `audit` (the access log), `users`, `teams`, `devices`, `enrol_codes`, `sessions` and `meta`. Contacts and messages are encrypted with AES-256.
 
 ## Set up and run
 
