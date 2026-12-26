@@ -1,6 +1,6 @@
 # EduCRM security note
 
-**The promise:** student data opens only on registered PCs inside the office. Nobody, in any role, can see a full phone number or take a list away.
+**The promise:** student data opens only on registered PCs inside the office. Stored phone numbers stay masked for every role, and there is no export.
 
 ## How each rule is kept
 
@@ -10,7 +10,7 @@
 | Registered PCs only | A manager's one-time code registers a PC. Its browser makes a private key that can't be exported and signs every request. Copied cookies, replayed requests and edited requests all fail |
 | Contacts stay masked | Numbers and emails are encrypted and never sent to a screen. The gateway dials and sends. Numbers typed into chats are hidden too |
 | No bulk export | There is no export. Lists show 25 rows. Opening more than 40 students in an hour signs a counsellor out and alerts the manager |
-| Every view is logged | The log line is written before the data is sent. The database refuses edits, and each line is sealed to the last with a key kept outside the database |
+| Every view is logged | The log line is written before the data is sent. The database refuses edits, and a changed line is detected by a seal whose key is outside the database. Someone with the database file could still cut lines off the end |
 | Copy, print, photos | Copying and printing are blocked and logged. Each screen carries the viewer's name, PC and time, so a photo points back to its source |
 
 **If the server or a backup is stolen:** contacts and messages are encrypted with AES-256, with one key for each student. Backups are encrypted and never contain the main key. The main key sits on the server, and names, cities and programmes are not encrypted one by one, so the server needs full-disk encryption too.
@@ -20,9 +20,9 @@
 ## DPDP Act, in force from 13 May 2027
 
 - **Consent and notice:** recorded with source, time and wording for every student.
-- **Under 18:** calls and messages stay locked until a parent agrees through a one-time link. The parent's identity is self-declared today. The Rules ask for verified identity, so add DigiLocker or a similar check before launch.
+- **Under 18:** students marked under 18 stay locked until a one-time parent link is completed. The parent's identity is self-declared today, and the link goes to the number on file. The Rules ask for verified identity, so add DigiLocker or a similar check before launch.
 - **Withdrawal:** "STOP" on any text channel ends outreach on all of them.
-- **Erasure:** destroys that student's key, so their contacts and messages can't be read again.
+- **Erasure:** destroys that student's key in the live system. Older backups still hold it, so delete them on schedule and repeat the erasure after any restore.
 - **Breach:** the log shows who opened what, which supports the detailed report due to the Data Protection Board within 72 hours.
 - **Logs:** kept for good. The Rules ask for at least one year.
 

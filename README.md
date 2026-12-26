@@ -43,7 +43,7 @@ The manager's security drill sends nine real attacks to the live server. All nin
 
 ![Nine attacks stopped](docs/screenshots/drill.png)
 
-Under-18s stay locked until a parent agrees through a link.
+Students marked under 18 stay locked until a parent agrees through a link.
 
 ![Parent consent](docs/screenshots/consent.png)
 
@@ -76,17 +76,17 @@ A counsellor works from one list, in order of who needs a reply.
 ## What it does
 
 **No data leaves the office**
-- Five gates on every request: office network, registered PC, signed-in person, their own students, hourly view limit.
-- Each PC holds a private key that can't be exported from its browser, and signs every request with it. A stolen password or cookie is useless elsewhere.
-- Phone numbers and emails never reach a screen, for any role. The gateway dials and sends.
+- Five checks before a student file opens: office network, registered PC, signed-in person, their own students, hourly view limit.
+- Each PC holds a private key that can't be exported from its browser, and signs every request with it. A stolen password or cookie is useless on an unregistered PC.
+- Stored phone numbers and emails stay masked for every role. The gateway dials and sends.
 - There is no export. Trying the address is blocked, logged and shown to the manager.
-- Every view is written to a log the database refuses to edit. Each line is sealed to the one before it, so tampering shows.
-- Numbers typed into chats are hidden, and staff can't send private numbers, emails or UPI IDs.
+- Every student file opened is written to a log EduCRM can't edit. Each line is sealed to the one before it, so a changed line is detected.
+- Common number formats typed into chats are hidden, and staff can't send private numbers, emails or UPI IDs.
 
 **One CRM for every channel**
 - Calls, WhatsApp, SMS, email, web chat, video and walk-ins go through one gateway to one timeline. The same person on five channels is still one record.
 - Replies go out on any channel from one box, with saved replies in English and Hindi.
-- Consent is checked once, in the gateway. "STOP" ends outreach everywhere. Under-18s are locked until a parent agrees through a link.
+- Consent is checked once, in the gateway. "STOP" ends outreach everywhere. Students marked under 18 are locked until a parent agrees through a link.
 
 **The work itself**
 - Leads arrive from the website, chat, WhatsApp, calls, partner portals and the front desk. EduCRM picks the right desk, then a shared language, then the counsellor with the fewest open students, and says why.
@@ -96,7 +96,7 @@ A counsellor works from one list, in order of who needs a reply.
 
 ```bash
 npm test                 # 29 tests: gates, tampering, forged webhooks, consent, production mode
-node scripts/load.ts     # 50 counsellors clicking non-stop for 15 seconds
+node scripts/load.ts     # 50 simulated PCs sending requests non-stop for 15 seconds
 ```
 
 Or sign in as **Manager**, open **Security** and press **Run the drill**. It sends nine real attacks from your browser to the live server.
@@ -116,7 +116,7 @@ Or sign in as **Manager**, open **Security** and press **Run the drill**. It sen
 | Layer | Choice | Why |
 |---|---|---|
 | Server | Node.js 24, TypeScript, no runtime packages | Nothing to license, little to patch, runs on a small PC |
-| Database | SQLite, built into Node | One encrypted file, no database server |
+| Database | SQLite, built into Node | One file, no database server. Contacts and messages in it are encrypted |
 | Screens | React 19, Vite | Fonts and icons are bundled, so no outside requests |
 | Live updates | Server-sent events over signed requests | Works behind any proxy |
 | Calls and video | WebRTC | Direct between browsers, no per-minute fee |

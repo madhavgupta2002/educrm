@@ -33,7 +33,7 @@ export function open(key: Buffer, sealed: string, context: string): Buffer {
   return Buffer.concat([d.update(b.subarray(28)), d.final()]);
 }
 
-/** Every student has their own key. Destroying it makes all their data unreadable, backups included. */
+/** Every student has their own key. Destroying it makes their contacts and messages unreadable here. Backups made earlier still hold the key. */
 export function newStudentKey(studentId: string) {
   const key = randomBytes(32);
   return { key, wrapped: seal(wrapKey, key, studentId) };
