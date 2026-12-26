@@ -1,0 +1,141 @@
+# EduCRM
+
+An admissions CRM that opens only inside the office, and puts every channel on one student timeline.
+
+Built for TAWG Creatology's problem statement at the NOVA '26 AI Hackathon, IIM Bangalore. All data in this repo is synthetic.
+
+![Architecture](docs/architecture.png)
+
+## Set up and run
+
+You need [Node.js 24](https://nodejs.org) or newer. Nothing else.
+
+```bash
+git clone <this repo's address> educrm
+cd educrm
+npm run build    # installs and builds the screens, about a minute the first time
+npm run demo     # http://localhost:8080
+```
+
+Click **Counsellor**, **Team lead** or **Manager** to go in. The first click also registers your browser as an office PC.
+
+The bar at the bottom of the screen is for the demo only:
+
+| Control | What it does |
+|---|---|
+| **I'm at** | Moves you to a home laptop or an unregistered phone. The server refuses you, for real |
+| **as** | Switches between the three roles |
+| **Student's phone** | Opens the student's side: WhatsApp, SMS, email and calls. Messages travel through the same signed webhooks as live ones |
+| **College website** | The public enquiry form and web chat |
+| **Reset** | Puts the synthetic data back |
+
+`npm run seed` reseeds from the command line. It creates about 170 students, 7 counsellors, 2 team leads and a manager. Phone numbers start with +91 10, which India doesn't use, and emails use example.com.
+
+## How it meets each judging point
+
+### Data security, 30 marks
+
+Student data opens only on a registered PC inside the office. From home, the right password still gets nothing.
+
+![A home laptop is refused](docs/screenshots/home.png)
+
+The manager's security drill sends nine real attacks to the live server. All nine are stopped and logged.
+
+![Nine attacks stopped](docs/screenshots/drill.png)
+
+Under-18s stay locked until a parent agrees through a link.
+
+![Parent consent](docs/screenshots/consent.png)
+
+Code: [guard.ts](server/guard.ts), [crypto.ts](server/crypto.ts), [audit.ts](server/audit.ts), [contacts.ts](server/contacts.ts). More in the [security note](docs/SECURITY-NOTE.md).
+
+### One CRM for every channel, 25 marks
+
+Calls, WhatsApp, SMS, email, web chat, video and walk-ins share one timeline. The student's phone on the right is part of the demo.
+
+![One timeline beside the student's phone](docs/screenshots/timeline.png)
+
+Code: [server/gateway](server/gateway).
+
+### UI and ease of use, 30 marks
+
+A counsellor works from one list, in order of who needs a reply.
+
+![The counsellor's day](docs/screenshots/today.png)
+
+| Pipeline | Team lead |
+|---|---|
+| ![Pipeline](docs/screenshots/pipeline.png) | ![Late enquiries](docs/screenshots/team.png) |
+
+![The manager's overview](docs/screenshots/overview.png)
+
+### Cost per user, 15 marks
+
+**₹19.24 a counsellor seat each month**, with 50 counsellors. It covers one small office PC, a backup disk, a UPS, power and a domain name. Calls and messages add about ₹363 at the usage in the [cost sheet](docs/cost-per-user.xlsx), where every figure can be changed.
+
+## What it does
+
+**No data leaves the office**
+- Five gates on every request: office network, registered PC, signed-in person, their own students, hourly view limit.
+- Each PC holds a private key that can't be exported from its browser, and signs every request with it. A stolen password or cookie is useless elsewhere.
+- Phone numbers and emails never reach a screen, for any role. The gateway dials and sends.
+- There is no export. Trying the address is blocked, logged and shown to the manager.
+- Every view is written to a log the database refuses to edit. Each line is sealed to the one before it, so tampering shows.
+- Numbers typed into chats are hidden, and staff can't send private numbers, emails or UPI IDs.
+
+**One CRM for every channel**
+- Calls, WhatsApp, SMS, email, web chat, video and walk-ins go through one gateway to one timeline. The same person on five channels is still one record.
+- Replies go out on any channel from one box, with saved replies in English and Hindi.
+- Consent is checked once, in the gateway. "STOP" ends outreach everywhere. Under-18s are locked until a parent agrees through a link.
+
+**The work itself**
+- Leads arrive from the website, chat, WhatsApp, calls, partner portals and the front desk. EduCRM picks the right desk, then a shared language, then the counsellor with the fewest open students, and says why.
+- Counsellors get one list for the day. Team leads see who is waiting too long and share those out again. Managers see results, channel costs and security.
+
+## Check it yourself
+
+```bash
+npm test                 # 29 tests: gates, tampering, forged webhooks, consent, production mode
+node scripts/load.ts     # 50 counsellors clicking non-stop for 15 seconds
+```
+
+Or sign in as **Manager**, open **Security** and press **Run the drill**. It sends nine real attacks from your browser to the live server.
+
+## What is live and what is simulated
+
+| Part | In the demo | In an office |
+|---|---|---|
+| Gates, encryption, log, consent, allocation | Real | Same code |
+| Web chat, website form, video | Real | Same code |
+| WhatsApp, SMS, email | A simulated phone sends signed messages in each provider's format | Needs your provider keys. The adapters are written but not yet tried with live accounts |
+| Phone calls | Real audio between two browsers | Asterisk and a SIP trunk. Written, not yet tried on a live line |
+| Office network | The "I'm at" switch | The server checks the PC's actual address |
+
+## How it is built
+
+| Layer | Choice | Why |
+|---|---|---|
+| Server | Node.js 24, TypeScript, no runtime packages | Nothing to license, little to patch, runs on a small PC |
+| Database | SQLite, built into Node | One encrypted file, no database server |
+| Screens | React 19, Vite | Fonts and icons are bundled, so no outside requests |
+| Live updates | Server-sent events over signed requests | Works behind any proxy |
+| Calls and video | WebRTC | Direct between browsers, no per-minute fee |
+
+```
+server/            gates, students, allocation, access log
+  gateway/         providers, the one timeline writer, call rooms
+  routes/          staff (office side), public (gateway side), demo
+web/src/           staff screens, student phone, college website, video room
+test/  scripts/    tests, load test, encrypted backup
+docs/              architecture, security note, install guide
+```
+
+## Install it in an office
+
+See [docs/INSTALL.md](docs/INSTALL.md). In demo mode the server refuses to open a real database, and without demo mode the demo routes don't exist.
+
+## AI tools and credits
+
+Built with Claude Code (Claude Opus 5.6), which wrote code, tests and documents under my direction. The video's voice is Kokoro, an open text-to-speech model, run locally. EduCRM itself sends nothing to any AI service.
+
+Open source used: React, Vite, TypeScript, Lucide icons, and the Anek Latin and Mukta fonts by Ek Type.
