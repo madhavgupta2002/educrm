@@ -19,7 +19,7 @@ export function DemoBar({ demo, setDemo, me, enter, phone, setPhone, unregistere
     <footer className="demo" aria-label="Demo controls">
       <strong>Demo</strong>
       <div className="seg" role="group" aria-label="Where you are"><span>I’m at</span>{opt(at === 'office', 'Office PC', move('office'))}{opt(at === 'home', 'Home laptop', move('home'))}{opt(at === 'phone', 'My own phone', move('phone'))}</div>
-      <div className="seg" role="group" aria-label="Who you are"><span>as</span>{demo.personas.map((p) => opt(me?.id === p.id, p.title, act(async () => { await demoSignIn(demo, p.id); await enter(); location.hash = '/'; }), at !== 'office'))}</div>
+      <div className="seg" role="group" aria-label="Who you are"><span>as</span>{demo.personas.map((p) => opt(me?.id === p.id, p.title, act(async () => { await demoSignIn(demo, p.id); setPhone(false); await enter(); location.hash = '/'; }), at !== 'office'))}</div>
       <span className="gap" />
       {me && <button className="demo-btn" aria-pressed={phone} onClick={() => setPhone(!phone)}><Smartphone size={16} />Student’s phone</button>}
       <a className="demo-btn" href="/apply" target="_blank" rel="noreferrer"><ExternalLink size={15} />College website</a>
