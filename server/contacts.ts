@@ -16,18 +16,21 @@ export const maskEmail = (e: string) => `${e[0]}••••@${e.split('@')[1]}`
 
 const DEVANAGARI_ZERO = 0x0966;
 const toAsciiDigits = (s: string) => s.replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - DEVANAGARI_ZERO));
-const PHONE = /(?:\+?\d[\s\-.()]{0,2}){9,14}\d/g;
-const DATE = /\d{1,2}[-./]\d{1,2}[-./]\d{2,4}|\d{4}-\d{2}-\d{2}/;
+/** Ten or more digits, however they are spaced: 98765/43210, 0091 98765 43210, two numbers in a row, foreign numbers. */
+const PHONE = /\+?(?:\d[\s\-./()_|]{0,3}){9,}\d/g;
+/** Real dates are kept out of the phone check, so "visit on 28-12-2026 10:30" is not mistaken for a number. */
+const DATE = /((?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])[-./](?:0?[1-9]|1[0-2])[-./](?:20\d{2}|\d{2})|20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!\d))/;
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi;
-const UPI = /\b[\w.\-]{2,}@(?:ok\w+|ybl|ibl|axl|upi|paytm|apl)\b/gi;
+const EMAIL_IN_WORDS = /[\w.\-]+\s*(?:\(at\)|\[at\]|\sat\s)\s*[\w\-]+\s*(?:\(dot\)|\[dot\]|\sdot\s)\s*[a-z]{2,}/gi;
+const UPI = /[\w.\-]{2,}@[a-z]{2,}\b/gi;
+const NUMBER_IN_WORDS = /\b(?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple)[\s,.\-]*){7,}/gi;
 
 function replaceContacts(text: string, mark: string) {
   let found = 0;
   const hit = () => { found++; return mark; };
-  const out = toAsciiDigits(text)
-    .replace(EMAIL, hit)
-    .replace(UPI, hit)
-    .replace(PHONE, (m) => (!DATE.test(m) && normalisePhone(m) ? hit() : m));
+  const words = toAsciiDigits(text).replace(EMAIL, hit).replace(EMAIL_IN_WORDS, hit).replace(UPI, hit).replace(NUMBER_IN_WORDS, () => `${hit()} `);
+  // split() with a capture keeps the dates at the odd places.
+  const out = words.split(DATE).map((part, n) => (n % 2 ? part : part.replace(PHONE, hit))).join('');
   return { text: out, found };
 }
 /** Students often type their number into a chat. The counsellor sees a bar in its place. */

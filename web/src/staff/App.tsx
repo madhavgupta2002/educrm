@@ -75,7 +75,7 @@ export function App() {
             : current === 'security' ? <Security />
             : <Students me={me} />}
         </main>
-        {demo && phone && <aside className="dock" aria-label="Demo view: the student’s phone"><p className="demo-tag"><strong>DEMO VIEW</strong> Student’s phone</p><iframe title="The student’s phone" src={`/phone#${phoneFor ?? ''}`} key={phoneFor} allow="camera; microphone" /></aside>}
+        {demo && phone && <aside className="dock" aria-label="Demo view: the student’s phone"><p className="demo-tag"><strong>DEMO VIEW</strong> Student and parent phones</p><iframe title="The student’s phone" src={`/phone#${phoneFor ?? ''}`} key={phoneFor} allow="camera; microphone" /></aside>}
       </div>
       {bar}<Toasts />
     </div>

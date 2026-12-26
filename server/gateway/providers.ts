@@ -70,7 +70,7 @@ export const providers: Record<'whatsapp' | 'sms' | 'email' | 'voice', Provider>
     send: async (o) => {
       const r = await post('https://control.msg91.com/api/v5/flow', { authkey: config.sms.authKey },
         { template_id: config.sms.dltTemplateId, sender: config.sms.senderId, recipients: [{ mobiles: digits(o.to), text: o.text }] });
-      return { externalId: r.request_id ?? null };
+      return { externalId: r.request_id ?? r.message ?? null };
     },
   },
   /** Any HTTP mail service that accepts {from, to, subject, text}. */

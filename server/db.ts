@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, city TEXT, language TEXT NOT NULL DEFAULT 'English',
   program TEXT NOT NULL, source TEXT NOT NULL, is_minor INTEGER NOT NULL DEFAULT 0, guardian_ok_at INTEGER,
+  guardian_enc TEXT, guardian_mask TEXT, guardian_idx TEXT,
   stage TEXT NOT NULL DEFAULT 'new', stage_at INTEGER NOT NULL, lost_reason TEXT,
   owner_id TEXT REFERENCES users(id), team_id TEXT REFERENCES teams(id), assigned_why TEXT, assigned_at INTEGER,
   student_key TEXT, phone_enc TEXT, phone_mask TEXT, phone_idx TEXT UNIQUE,
@@ -52,7 +53,8 @@ CREATE TABLE IF NOT EXISTS events (
   id TEXT PRIMARY KEY, student_id TEXT NOT NULL REFERENCES students(id), channel TEXT NOT NULL,
   direction TEXT NOT NULL CHECK (direction IN ('in','out','note')), body_enc TEXT, outcome TEXT, duration_s INTEGER,
   status TEXT NOT NULL DEFAULT 'delivered', user_id TEXT REFERENCES users(id),
-  external_id TEXT, cost_paise REAL NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
+  external_id TEXT, cost_paise REAL NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL,
+  party TEXT NOT NULL DEFAULT 'student' CHECK (party IN ('student','parent'))
 );
 CREATE INDEX IF NOT EXISTS events_student ON events(student_id, at);
 CREATE INDEX IF NOT EXISTS events_at ON events(at);
@@ -67,6 +69,10 @@ CREATE INDEX IF NOT EXISTS audit_ok ON audit(ok, seq);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'the access log cannot be changed'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'the access log cannot be changed'); END;
 `);
+
+// Databases made before these columns existed get them here.
+for (const [table, column, type] of [['students', 'guardian_enc', 'TEXT'], ['students', 'guardian_mask', 'TEXT'], ['students', 'guardian_idx', 'TEXT'], ['events', 'party', `TEXT NOT NULL DEFAULT 'student'`]])
+  if (!(db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 
 const cache = new Map<string, StatementSync>();
 const prep = (sql: string) => {

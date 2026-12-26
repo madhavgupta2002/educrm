@@ -68,11 +68,11 @@ A counsellor's own phone is refused too, even on the office Wi-Fi. The red frame
 
 ![A counsellor's own phone is refused](docs/screenshots/own-phone.png)
 
-The manager's security drill sends nine real attacks to the live server. All nine are stopped and logged.
+The manager's security drill sends nine attack attempts, written by us, to the running server. All nine are stopped and logged.
 
 ![Nine attacks stopped](docs/screenshots/drill.png)
 
-Students marked under 18 stay locked until a parent agrees through a link.
+Students marked under 18 stay locked until a parent agrees, through a link sent to the parent's own number.
 
 ![Parent consent](docs/screenshots/consent.png)
 
@@ -110,7 +110,7 @@ A counsellor works from one list, in order of who needs a reply.
 - Stored phone numbers and emails stay masked for every role. The gateway dials and sends.
 - There is no export. Trying the address is blocked, logged and shown to the manager.
 - Every student file opened is written to a log EduCRM can't edit. Each line is sealed to the one before it, so a changed line is detected.
-- Common number formats typed into chats are hidden, and staff can't send private numbers, emails or UPI IDs.
+- Most ways of typing a number into a chat are caught and hidden, and staff can't send private numbers, emails or UPI IDs.
 
 **One CRM for every channel**
 - Calls, WhatsApp, SMS, email, web chat, video and walk-ins go through one gateway to one timeline. The same person on five channels is still one record.
@@ -124,11 +124,11 @@ A counsellor works from one list, in order of who needs a reply.
 ## Check it yourself
 
 ```bash
-npm test                 # 31 tests: gates, tampering, forged webhooks, consent, production mode
+npm test                 # 35 tests: gates, tampering, forged webhooks, consent, production mode
 node scripts/load.ts     # 50 simulated PCs sending requests non-stop for 15 seconds
 ```
 
-Or sign in as **Manager**, open **Security** and press **Run the drill**. It sends nine real attacks from your browser to the live server.
+Or sign in as **Manager**, open **Security** and press **Run the drill**. It sends nine attack attempts, written by us, from your browser to the running server.
 
 ## What is live and what is simulated
 
@@ -136,7 +136,7 @@ Or sign in as **Manager**, open **Security** and press **Run the drill**. It sen
 |---|---|---|
 | Gates, encryption, log, consent, allocation | Real | Same code |
 | Web chat, website form, video | Real | Same code |
-| WhatsApp, SMS, email | A simulated phone sends signed messages in each provider's format | Needs your provider keys. The adapters are written but not yet tried with live accounts |
+| WhatsApp, SMS, email | A simulated phone sends signed messages. WhatsApp uses Meta's format, the others use our own test format | Needs your provider keys. The adapters are written but not yet tried with live accounts |
 | Phone calls | Real audio between two browsers | Asterisk and a SIP trunk. Written, not yet tried on a live line |
 | Office network | The "I'm at" switch | The server checks the PC's actual address |
 

@@ -14,15 +14,16 @@ export const WHATSAPP_WINDOW = 24 * 3600_000;
 
 export type NewEvent = {
   channel: Channel | 'note' | 'system'; direction: 'in' | 'out' | 'note'; text?: string; outcome?: string; durationS?: number;
-  status?: string; userId?: string | null; externalId?: string | null; costPaise?: number; at?: number;
+  status?: string; userId?: string | null; externalId?: string | null; costPaise?: number; at?: number; party?: 'student' | 'parent';
 };
 export function record(s: any, e: NewEvent): string {
   const id = newId('evt'), at = e.at ?? Date.now();
   const clean = e.text === undefined ? null : redactContacts(e.text);
   tx(() => {
-    run(`INSERT INTO events (id, student_id, channel, direction, body_enc, outcome, duration_s, status, user_id, external_id, cost_paise, hidden, at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, s.id, e.channel, e.direction, clean && sealText(s, id, clean.text), e.outcome ?? null, e.durationS ?? null,
-      e.status ?? 'delivered', e.userId ?? null, e.externalId ?? null, e.costPaise ?? 0, clean?.found ?? 0, at);
+    run(`INSERT INTO events (id, student_id, channel, direction, body_enc, outcome, duration_s, status, user_id, external_id, cost_paise, hidden, at, party)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, s.id, e.channel, e.direction, clean && sealText(s, id, clean.text), e.outcome ?? null, e.durationS ?? null,
+      e.status ?? 'delivered', e.userId ?? null, e.externalId ?? null, e.costPaise ?? 0, clean?.found ?? 0, at, e.party ?? 'student');
+    if (e.party === 'parent') return; // Writing to a parent is not a reply to the student.
     if (e.direction === 'in') {
       run('UPDATE students SET last_in_at = ?, unread = unread + ?, wa_in_at = CASE WHEN ? THEN ? ELSE wa_in_at END WHERE id = ?', at, e.channel === 'walkin' ? 0 : 1, e.channel === 'whatsapp' ? 1 : 0, at, s.id);
     } else if (e.direction === 'out' && e.status !== 'failed') {
@@ -51,7 +52,7 @@ export function receive(m: Inbound): { studentId?: string; duplicate?: boolean; 
   let s = findByContact(phone, email);
   if (!s) {
     const name = (m.kind === 'message' && m.name?.trim().slice(0, 80)) || `New ${channel === 'call' ? 'caller' : 'enquiry'} ${phone ? phone.slice(-3) : ''}`.trim();
-    const { id } = captureLead({ name, phone, email, source: CHANNEL_NAMES[channel], consent: { what: 'They contacted us first', by: 'Student', via: CHANNEL_NAMES[channel] } });
+    const { id } = captureLead({ name, phone, email, source: CHANNEL_NAMES[channel], consent: { what: 'They contacted us first', by: 'Student', via: CHANNEL_NAMES[channel], notice: 'No notice shown yet: the student wrote to us first' } });
     s = get('SELECT * FROM students WHERE id = ?', id);
   }
   if (m.kind === 'call') return { studentId: s.id, room: incomingCall(s, m.externalId) };
@@ -78,8 +79,8 @@ export async function send(s: any, o: SendOptions): Promise<string> {
   if (o.channel !== 'whatsapp' && o.channel !== 'sms' && o.channel !== 'email') throw new Deny(400, 'bad_channel', 'Pick a channel.');
   if (o.channel === 'whatsapp' && !o.template && !whatsappOpen(s)) throw new Deny(409, 'window_closed', '24-hour window closed. Pick a saved reply.');
   const p = providers[o.channel];
-  const to = contactForSending(s, o.channel === 'email' ? 'email' : 'phone');
+  const to = contactForSending(s, o.toGuardian ? 'guardian' : o.channel === 'email' ? 'email' : 'phone');
   if (!channelReady(o.channel)) throw new Deny(503, 'not_connected', `${p.label} is not connected yet. Ask your manager to add its keys.`);
   const { externalId } = config.demo ? { externalId: newId('demo') } : await p.send({ to, text: o.text, template: whatsappOpen(s) ? undefined : o.template, subject: 'Your admission enquiry' });
-  return record(s, { channel: o.channel, direction: 'out', text: o.text, userId: o.user?.id, externalId, status: config.demo ? 'delivered' : 'sent', costPaise: p.costPaise });
+  return record(s, { channel: o.channel, direction: 'out', text: o.text, userId: o.user?.id, externalId, status: config.demo ? 'delivered' : 'sent', costPaise: p.costPaise, party: o.toGuardian ? 'parent' : 'student' });
 }

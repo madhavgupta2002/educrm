@@ -13,16 +13,17 @@ const room = (c: Call, m: string, p: string, b?: unknown) => open(m, p, b, { 'x-
 
 function App() {
   const [id, setId] = useState(location.hash.slice(1)), [phones, setPhones] = useState<any[]>([]), [d, setD] = useState<any>(null);
-  const [app, setApp] = useState<string>('whatsapp'), [text, setText] = useState(''), [err, setErr] = useState(''), [call, setCall] = useState<Call | null>(null), [fresh, setFresh] = useState(false), [seen, setSeen] = useState<Record<string, number>>({});
+  const [app, setApp] = useState<string>('whatsapp'), [text, setText] = useState(''), [err, setErr] = useState(''), [call, setCall] = useState<Call | null>(null), [fresh, setFresh] = useState(false), [who, setWho] = useState<'student' | 'parent'>('student'), [seen, setSeen] = useState<Record<string, number>>({});
   const list = useRef<HTMLDivElement>(null), link = useRef<Link | null>(null), audio = useRef<HTMLAudioElement>(null), ref = useRef<Call | null>(null); ref.current = call;
   const docked = window !== window.top;
   const load = useCallback(async () => { if (id) setD(await open('GET', `/demo/phone/${id}`).catch(() => null)); }, [id]);
   useEffect(() => { void open('GET', '/demo/phones').then((r) => { setPhones(r.items); if (!id && r.items[0]) setId(r.items[0].id); }); }, []);
   useEffect(() => { setD(null); void load(); if (!id) return; return stream(`/demo/phone/${id}/stream`, (t, x) => { if (t === 'changed') void load(); if (t === 'ring') setCall({ token: x.token, state: 'ringing' }); }); }, [id, load]);
-  const items = (d?.items ?? []).filter((m: any) => m.channel === app);
+  const mine = (d?.items ?? []).filter((m: any) => m.party === who), hasParent = (d?.items ?? []).some((m: any) => m.party === 'parent');
+  const items = mine.filter((m: any) => m.channel === app);
   // Open the app the newest message arrived in, the way a phone notification would.
   const newest = [...(d?.items ?? [])].reverse().find((m: any) => APPS.some(([a]) => a === m.channel));
-  useEffect(() => { if (newest) setApp(newest.channel); }, [newest?.id]);
+  useEffect(() => { if (newest) { setApp(newest.channel); setWho(newest.party); } else setWho('student'); }, [newest?.id]);
   useEffect(() => { const last = items.at(-1); if (last) setSeen((s) => ({ ...s, [app]: last.at })); }, [app, items.length]);
   useLayoutEffect(() => { list.current?.scrollTo({ top: 1e9 }); }, [items.length, app]);
   useEffect(() => { if (!call) { link.current?.close(); link.current = null; return; }
@@ -44,14 +45,15 @@ function App() {
       {!docked && <p className="demo-label"><strong>DEMO VIEW</strong> Student’s phone</p>}
       <div className="pick"><label><span>Demo: you are now</span><select value={fresh ? '' : id} onChange={(e) => { setFresh(false); setId(e.target.value); }}>{fresh && <option value="">Someone new</option>}{d && !phones.some((p) => p.id === id) && <option value={id}>{d.name}</option>}{phones.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.program}</option>)}</select></label>
         <button onClick={() => setFresh(!fresh)} title="Write from a number EduCRM has never seen"><UserPlus size={17} /><span className="sr">New number</span></button></div>
+      {hasParent && !fresh && <div className="whose" role="group" aria-label="Whose phone">{(['student', 'parent'] as const).map((w) => <button key={w} aria-pressed={who === w} onClick={() => setWho(w)}>{w === 'student' ? `${d.name.split(' ')[0]}’s phone` : 'Parent’s phone'}</button>)}</div>}
       <div className="handset"><div className="screen">
         {fresh ? <form className="fresh" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); try { const r = await open('POST', '/demo/phones/new', { name: f.get('name'), text: f.get('text') }); setFresh(false); setApp('whatsapp'); setId(r.id); } catch (x) { setErr((x as Error).message); } }}>
           <h1>New WhatsApp message</h1><label className="field"><span>Name</span><input name="name" defaultValue="Zoya Khan" /></label><label className="field"><span>Message</span><textarea name="text" rows={3} defaultValue="Hi, is admission open for MBA?" /></label>{err && <p className="error">{err}</p>}<button className="btn main">Send on WhatsApp</button></form> : <>
-        <header><div><strong>IIM Bangalore</strong><span>{app === 'email' ? 'admissions@iimb.example' : 'Admissions office'}</span></div><button aria-label="Call the admissions office" disabled={!d || !!call} onClick={async () => { setErr(''); try { setCall({ token: (await open('POST', `/demo/phone/${id}/call`)).token, state: 'calling' }); } catch (e) { setErr((e as Error).message); } }}><Phone size={20} /></button></header>
+        <header><div><strong>IIM Bangalore</strong><span>{app === 'email' ? 'admissions@iimb.example' : 'Admissions office'}</span></div><button aria-label="Call the admissions office" disabled={!d || !!call || who === 'parent'} onClick={async () => { setErr(''); try { setCall({ token: (await open('POST', `/demo/phone/${id}/call`)).token, state: 'calling' }); } catch (e) { setErr((e as Error).message); } }}><Phone size={20} /></button></header>
         <div className={`thread ${app}`} ref={list}>{items.map((m: any, i: number) => { const dd = dayName(m.at); return <div key={m.id}>{(!i || dayName(items[i - 1].at) !== dd) && <p className="dd">{dd}</p>}<p className={m.direction === 'in' ? 'me' : 'them'}>{body(m.text)}<time>{clock(m.at)}</time></p></div>; })}{d && !items.length && <p className="none">Nothing here yet</p>}</div>
         {err && <p className="error pad">{err}</p>}
-        <form className="say" onSubmit={(e) => { e.preventDefault(); void say(); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder={app === 'email' ? 'Reply by email' : 'Message'} aria-label="Message" disabled={app === 'email' && d && !d.hasEmail} /><button aria-label="Send"><SendHorizontal size={19} /></button></form>
-        <nav>{APPS.map(([a, n, I]) => { const last = [...(d?.items ?? [])].reverse().find((m: any) => m.channel === a && m.direction === 'out'); return <button key={a} aria-pressed={app === a} onClick={() => setApp(a)}><I size={20} />{n}{last && app !== a && last.at > (seen[a] ?? Date.now() - 60_000) && <i aria-label="New" />}</button>; })}</nav></>}
+        <form className="say" onSubmit={(e) => { e.preventDefault(); void say(); }}><input value={text} onChange={(e) => setText(e.target.value)} placeholder={app === 'email' ? 'Reply by email' : 'Message'} aria-label="Message" disabled={who === 'parent' || (app === 'email' && d && !d.hasEmail)} /><button aria-label="Send"><SendHorizontal size={19} /></button></form>
+        <nav>{APPS.map(([a, n, I]) => { const last = [...mine].reverse().find((m: any) => m.channel === a && m.direction === 'out'); return <button key={a} aria-pressed={app === a} onClick={() => setApp(a)}><I size={20} />{n}{last && app !== a && last.at > (seen[a] ?? Date.now() - 60_000) && <i aria-label="New" />}</button>; })}</nav></>}
         {call && <div className="incall"><p>{call.state === 'ringing' ? 'Incoming call' : call.state === 'calling' ? 'Calling' : 'Connected'}</p><strong>IIM Bangalore</strong><div>{call.state === 'ringing' && <button className="go" aria-label="Answer" onClick={join}><Phone size={26} /></button>}<button className="no" aria-label="Hang up" onClick={hang}><PhoneOff size={26} /></button></div></div>}
         <audio ref={audio} autoPlay muted={docked} />
       </div></div>

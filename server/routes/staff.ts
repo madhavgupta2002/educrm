@@ -7,7 +7,7 @@ import { hasContacts, normalisePhone } from '../contacts.ts';
 import { cookie, createEnrolCode, endSessions, enrolDevice, guardStaff, requireDevice, requireOffice, requireRole, scope, spendView, startSession, studentFor } from '../guard.ts';
 import { Deny, HANDLED, Router, clearLimit, rateLimit, text, type Ctx } from '../http.ts';
 import { subscribe } from '../live.ts';
-import { allocate, assign, captureLead, card, CARD_SQL, changed, erase, openTexts, STAGES } from '../students.ts';
+import { allocate, assign, captureLead, card, CARD_SQL, changed, erase, markMinor, openTexts, saveGuardianPhone, STAGES } from '../students.ts';
 import { channelReady, CHANNEL_NAMES, record, send, whatsappOpen, WHATSAPP_WINDOW } from '../gateway/index.ts';
 import { providers } from '../gateway/providers.ts';
 import { endRoom, forStaff, goLive, placeCall, relay, staffRoom, startVideo } from '../gateway/rooms.ts';
@@ -125,7 +125,7 @@ staff.on('GET', '/api/students/:id', (c) => {
   spendView(c, s.id);
   logView(c, 'student.open', '', s.id);
   const before = Number(c.url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
-  const rows = all(`SELECT e.id, e.channel, e.direction, e.body_enc, e.outcome, e.duration_s AS durationS, e.status, e.hidden, e.at, u.name AS who
+  const rows = all(`SELECT e.id, e.channel, e.direction, e.body_enc, e.outcome, e.duration_s AS durationS, e.status, e.hidden, e.at, e.party, u.name AS who
     FROM events e LEFT JOIN users u ON u.id = e.user_id WHERE e.student_id = ? AND e.at < ? ORDER BY e.at DESC, e.rowid DESC LIMIT 60`, s.id, before).reverse();
   const channel = (ch: 'whatsapp' | 'sms' | 'email' | 'webchat') => {
     const has = ch === 'email' ? !!s.email_mask : ch === 'webchat' ? !!get(`SELECT 1 FROM events WHERE student_id = ? AND channel = 'webchat' AND direction = 'in'`, s.id) : !!s.phone_mask;
@@ -178,6 +178,7 @@ staff.on('PATCH', '/api/students/:id', (c) => {
     if (at !== null && !(at > Date.now() - DAY && at < Date.now() + 400 * DAY)) throw new Deny(400, 'bad_date', 'Pick a follow-up date in the next year.');
     run('UPDATE students SET next_at = ?, next_what = ? WHERE id = ?', at, at && text(b.nextWhat ?? 'Follow up', 120, 'what to do'), s.id);
   }
+  if (b.isMinor === true && !s.is_minor) markMinor(s.id);
   if (b.program !== undefined) run('UPDATE students SET program = ? WHERE id = ?', text(b.program, 60, 'a programme'), s.id);
   changed(s);
 });
@@ -223,11 +224,12 @@ staff.on('POST', '/api/walkins', (c) => {
 staff.on('POST', '/api/students/:id/guardian', async (c) => {
   const s = studentFor(c, c.params.id);
   if (!s.is_minor || s.guardian_ok_at) throw new Deny(409, 'not_needed', 'This student doesn’t need a parent’s consent.');
+  saveGuardianPhone(s, text(c.body.phone, 20, 'the parent’s phone number'));
   const base = config.publicUrl || (config.demo ? `${config.trustedProxies ? 'https' : 'http'}://${c.req.headers.host}` : '');
   if (!base) throw new Deny(503, 'no_public_url', 'Consent links need the college’s public address. Ask your manager to set it.');
   const token = newToken();
   run('INSERT INTO meta VALUES (?, ?)', `guardian:${token}`, JSON.stringify({ studentId: s.id, until: Date.now() + 3 * DAY }));
-  await send(s, { channel: s.phone_mask ? 'sms' : 'email', toGuardian: true, user: null, text: `For the parent or guardian of ${s.name.split(' ')[0]}: please confirm we may contact your child about admission. ${base}/consent#${token}` });
+  await send(get('SELECT * FROM students WHERE id = ?', s.id), { channel: 'sms', toGuardian: true, user: null, text: `For the parent or guardian of ${s.name.split(' ')[0]}: please confirm we may contact your child about admission. ${base}/consent#${token}` });
   log(c, 'consent.asked', s.id);
 });
 

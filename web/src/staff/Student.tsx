@@ -55,7 +55,7 @@ function Timeline({ s, only }: { s: any; only: string | null }) {
             <li key={e.id} className={`ev ${e.direction} ${e.channel}`}>
               <span className="node" title={CHANNEL[e.channel].name}><I size={15} aria-hidden /></span>
               {e.channel === 'system' ? <p className="sys">{(e.text ?? '').replace(/from (\w+) to (\w+)/, (_: string, a: string, b: string) => `from ${STAGE[a] ?? a} to ${STAGE[b] ?? b}`)}<time>{clock(e.at)}</time></p> : <div className="bubble">
-                <p className="meta"><strong>{who}</strong>{e.channel === 'note' ? 'Note' : { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email', webchat: 'Web chat', call: e.direction === 'in' ? 'Called us' : 'Phone call', video: 'Video call', walkin: 'Walked in' }[e.channel as string]}<time>{clock(e.at)}</time></p>
+                <p className="meta"><strong>{who}</strong>{e.channel === 'note' ? 'Note' : e.party === 'parent' ? 'SMS to parent' : { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email', webchat: 'Web chat', call: e.direction === 'in' ? 'Called us' : 'Phone call', video: 'Video call', walkin: 'Walked in' }[e.channel as string]}<time>{clock(e.at)}</time></p>
                 {live ? <p className="body">{e.durationS ? `${e.outcome}, ${length(e.durationS)}` : e.outcome}</p> : <p className="body">{(e.text ?? '').split(/(\[contact hidden\]|https?:\/\/\S+)/).map((x: string, i: number) => x === '[contact hidden]' ? <span key={i} className="masked inline" title="EduCRM hid a phone number, email or UPI ID here">contact hidden</span> : /^https?:/.test(x) ? <span key={i} className="muted">[private link]</span> : x)}</p>}
               </div>}
             </li>];
@@ -98,10 +98,11 @@ function Composer({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
 }
 
 function Blocked({ s, reload }: { s: any; reload: () => void }) {
-  const [asked, setAsked] = useState(false), minor = s.minor && !s.guardianOkAt && !s.optedOut;
+  const [asked, setAsked] = useState(false), [err, setErr] = useState(''), minor = s.minor && !s.guardianOkAt && !s.optedOut;
+  const ask = async (f: FormData) => { setErr(''); try { await api('POST', `/api/students/${s.id}/guardian`, { phone: f.get('phone') }); setAsked(true); reload(); } catch (e) { setErr((e as Error).message); } };
   return (
-    <div className="stopper"><ShieldCheck size={22} /><div><strong>{s.blocked}</strong>{minor && asked && <p>Link sent</p>}</div>
-      {minor && <button className="btn main" disabled={asked} onClick={async () => { try { await api('POST', `/api/students/${s.id}/guardian`); setAsked(true); reload(); } catch (e) { oops(e); } }}>Ask the parent</button>}
+    <div className="stopper"><ShieldCheck size={22} /><div><strong>{s.blocked}</strong>{asked && <p>Link sent to the parent, {s.guardian}</p>}{err && <p className="error" role="alert">{err}</p>}</div>
+      {minor && !asked && <form className="row" onSubmit={(e) => { e.preventDefault(); void ask(new FormData(e.currentTarget)); }}><input className="input" name="phone" inputMode="tel" autoComplete="off" aria-label="Parent’s phone number" placeholder="Parent’s phone" /><button className="btn main">Ask the parent</button></form>}
     </div>
   );
 }
@@ -115,7 +116,8 @@ function Side({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
   return (
     <aside className="side" aria-label="Student details">
       <section><h2>Contact <Lock size={14} aria-hidden /></h2>
-        <dl className="facts"><dt>Phone</dt><dd><Masked value={s.phone} label="Phone" /></dd><dt>Email</dt><dd><Masked value={s.email} label="Email" /></dd><dt>Speaks</dt><dd>{s.language}</dd></dl></section>
+        <dl className="facts"><dt>Phone</dt><dd><Masked value={s.phone} label="Phone" /></dd><dt>Email</dt><dd><Masked value={s.email} label="Email" /></dd><dt>Speaks</dt><dd>{s.language}</dd>{s.guardian && <><dt>Parent</dt><dd><Masked value={s.guardian} label="Parent’s phone" /></dd></>}</dl>
+        {!s.minor && <button className="btn text small" onClick={() => patch({ isMinor: true }, 'Locked until a parent agrees')}>Mark as under 18</button>}</section>
       <section><h2>Stage</h2>
         <ol className="steps" aria-label={`Stage: ${STAGE[s.stage]}`}>{steps.map((x, i) => <li key={x} className={s.stage === 'lost' ? '' : i < at ? 'done' : i === at ? 'now' : ''}><button onClick={() => x !== s.stage && patch({ stage: x }, `Moved to ${STAGE[x]}`)} title={`Move to ${STAGE[x]}`}>{STAGE[x]}</button></li>)}</ol>
         {s.stage === 'lost' ? <p className="hint">Lost: {s.lostReason}</p> : <div className="row">{next && <button className="btn small" onClick={() => patch({ stage: next }, `Moved to ${STAGE[next]}`)}>Move to {STAGE[next]}</button>}{s.stage !== 'enrolled' && <button className="btn text small" onClick={() => setLosing(true)}>Mark lost</button>}</div>}</section>
@@ -143,7 +145,7 @@ function Give({ s, reload }: { s: any; reload: () => void }) {
 export const ACTIONS: Record<string, string> = {
   'student.open': 'opened a student', 'student.added': 'added a student', 'student.assigned': 'assigned a student', 'student.moved': 'moved a stage', 'student.walkin': 'added a walk-in', 'student.erased': 'erased a student', 'student.blocked': 'tried another counsellor’s student',
   'list.open': 'opened a list', 'list.search': 'searched', 'message.sent': 'sent a message', 'message.blocked': 'tried to share a private contact', 'call.started': 'called', 'call.answered': 'answered a call', 'call.ended': 'call ended', 'video.started': 'started a video call', 'video.ended': 'video call ended',
-  'consent.asked': 'asked a parent', 'consent.parent': 'parent agreed', 'consent.withdrawn': 'student said stop', 'outreach.blocked': 'tried to contact without consent', login: 'signed in', logout: 'signed out', 'login.failed': 'wrong password', 'session.moved': 'used a copied sign-in',
+  'consent.minor': 'marked as under 18', 'consent.asked': 'asked a parent', 'consent.parent': 'parent agreed', 'consent.withdrawn': 'student said stop', 'outreach.blocked': 'tried to contact without consent', login: 'signed in', logout: 'signed out', 'login.failed': 'wrong password', 'session.moved': 'used a copied sign-in',
   'network.blocked': 'tried from outside the office', 'device.blocked': 'used an unregistered device', 'device.registered': 'registered a device', 'device.code': 'made a device code', 'device.removed': 'removed a device', 'device.badcode': 'used a wrong device code', 'device.replayed': 'replayed a request', 'device.forged': 'sent a forged request', 'device.stale': 'sent an old request',
   'export.blocked': 'tried to export', 'bulk.blocked': 'tried a bulk read', 'contact.blocked': 'tried to reveal a number', 'views.exceeded': 'opened too many students', 'copy.blocked': 'tried to copy', 'print.blocked': 'tried to print', 'role.blocked': 'tried another role’s page', 'log.tamper': 'tried to change the log', 'log.checked': 'checked the log', 'webhook.forged': 'sent a forged message', 'limit.hit': 'hit a rate limit', 'team.rescue': 'shared out late enquiries', 'team.shift': 'changed a shift', 'gateway.failed': 'provider failed', 'user.added': 'added an account', 'backup.made': 'made a backup',
 };

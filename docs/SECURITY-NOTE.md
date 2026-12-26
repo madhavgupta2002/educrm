@@ -9,7 +9,7 @@
 | Office network only | The server sits on the office network with no open port to the internet. It also checks each address and refuses anything outside the office range, including the sign-in page |
 | Registered PCs only | A manager's one-time code registers a PC. Its browser makes a private key that can't be exported and signs every request. Copied cookies, replayed requests and edited requests all fail |
 | Contacts stay masked | Numbers and emails are encrypted and never sent to a screen. The gateway dials and sends. Numbers typed into chats are hidden too |
-| No bulk export | There is no export. Lists show 25 rows. Opening more than 40 students in an hour signs a counsellor out and alerts the manager |
+| No bulk export | There is no export. Student lists show 25 rows, and the pipeline 10 a column. Opening more than 40 students in an hour signs a counsellor out and alerts the manager |
 | Every view is logged | The log line is written before the data is sent. The database refuses edits, and a changed line is detected by a seal whose key is outside the database. Someone with the database file could still cut lines off the end |
 | Copy, print, photos | Copying and printing are blocked and logged. Each screen carries the viewer's name, PC and time, so a photo points back to its source |
 
@@ -20,11 +20,11 @@
 ## DPDP Act, in force from 13 May 2027
 
 - **Consent and notice:** recorded with source, time and wording for every student.
-- **Under 18:** students marked under 18 stay locked until a one-time parent link is completed. The parent's identity is self-declared today, and the link goes to the number on file. The Rules ask for verified identity, so add DigiLocker or a similar check before launch.
+- **Under 18:** students marked under 18 stay locked until a one-time link, sent to a separate parent's number, is completed. The parent's identity is self-declared today. The Rules ask for verified identity, so add DigiLocker or a similar check before launch.
 - **Withdrawal:** "STOP" on any text channel ends outreach on all of them.
 - **Erasure:** destroys that student's key in the live system. Older backups still hold it, so delete them on schedule and repeat the erasure after any restore.
-- **Breach:** the log shows who opened what, which supports the detailed report due to the Data Protection Board within 72 hours.
-- **Logs:** kept for good. The Rules ask for at least one year.
+- **Breach:** the Board and students must be told without delay, with details in 72 hours. The log shows who opened what. Sending the notices is manual.
+- **One-year rule:** the Rules say to keep data and logs for at least a year, then erase them. Logs are kept, but timed retention is not built yet.
 
 ## What it can't stop
 
@@ -33,4 +33,4 @@
 - WhatsApp, SMS, email and phone companies carry the messages, so they see numbers. Sign data-processing terms with each.
 - This has been tested by its author, not by an outside security firm. Get an independent test before real student data goes in.
 
-**Proof:** 31 automated tests, and a drill on the Security page that sends nine real attacks to the live server.
+**Proof:** 35 automated tests, and a drill on the Security page that sends nine attack attempts we wrote to the running server.

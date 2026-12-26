@@ -57,14 +57,29 @@ test('under 18: no contact until a parent agrees', async () => {
   const id = await hero('Ishita Verma');
   for (const p of ['call', 'video']) assert.equal((await priya.post(`/api/students/${id}/${p}`)).data.error, 'no_consent');
   assert.equal((await priya.post(`/api/students/${id}/messages`, { channel: 'sms', text: 'hi' })).data.error, 'no_consent');
-  assert.equal((await priya.post(`/api/students/${id}/guardian`)).status, 200);
+  assert.equal((await priya.post(`/api/students/${id}/guardian`)).status, 400, 'needs a parent’s number');
+  assert.equal((await priya.post(`/api/students/${id}/guardian`, { phone: '10422 33445' })).status, 200);
   const phone = (await priya.get(`/demo/phone/${id}`)).data;
+  assert.equal(phone.items.at(-1).party, 'parent');
+  assert.ok(!phone.items.some((m: any) => m.party === 'student' && /consent#/.test(m.text)), 'the student never gets the link');
+  const seen = (await priya.get(`/api/students/${id}`)).data; assert.equal(seen.guardian, '••••• ••445'); assert.ok(!JSON.stringify(seen).includes('1042233445'));
   const token = phone.items.at(-1).text.split('/consent#')[1];
   const agree = (b: object) => fetch(`${s.url}/gw/consent`, { method: 'POST', headers: { 'x-consent-token': token }, body: JSON.stringify(b) });
   assert.equal((await agree({ name: 'A Verma', adult: false, agree: true })).status, 400);
   assert.equal((await agree({ name: 'A Verma', adult: true, agree: true })).status, 200);
   assert.equal((await agree({ name: 'A Verma', adult: true, agree: true })).status, 404, 'link works once');
   assert.equal((await priya.post(`/api/students/${id}/messages`, { channel: 'sms', text: 'hi' })).status, 200);
+});
+test('a parent link never goes to the student’s own number', async () => {
+  await hook('whatsapp', wa('911055500666', 'hello')); const [st] = await find('10555 00666');
+  assert.equal((await vikram.call('PATCH', `/api/students/${st.id}`, { body: { isMinor: true } })).status, 200);
+  assert.equal((await vikram.post(`/api/students/${st.id}/messages`, { channel: 'sms', text: 'hi' })).data.error, 'no_consent');
+  assert.equal((await vikram.post(`/api/students/${st.id}/guardian`, { phone: '+91 10555 00666' })).data.error, 'same_phone');
+});
+test('someone already known who later says they are under 18 is locked', async () => {
+  await hook('whatsapp', wa('911055500777', 'hello')); const [before] = await find('10555 00777'); assert.equal(before.minor, false);
+  await fetch(`${s.url}/gw/enquiry`, { method: 'POST', body: JSON.stringify({ name: 'Late Tick', phone: '1055500777', consent: true, isMinor: true }) });
+  const [after] = await find('10555 00777'); assert.equal(after.minor, true); assert.match(after.blocked, /under 18/);
 });
 test('STOP ends all outreach on every channel', async () => {
   await hook('whatsapp', wa('911055500444', 'hello')); await hook('whatsapp', wa('911055500444', 'STOP'));

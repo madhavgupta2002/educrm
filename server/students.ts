@@ -12,7 +12,7 @@ export const NOTICE = 'v2: We keep your name, phone, email, city, course, langua
 
 export type NewLead = {
   name: string; phone?: string | null; email?: string | null; city?: string; language?: string; program?: string;
-  source: string; isMinor?: boolean; consent: { what: string; by: string; via: string }; at?: number;
+  source: string; isMinor?: boolean; consent: { what: string; by: string; via: string; notice?: string }; at?: number;
 };
 const OPEN = `stage NOT IN ('enrolled','lost') AND erased_at IS NULL`;
 
@@ -31,6 +31,8 @@ export function captureLead(l: NewLead): { id: string; existing: boolean } {
     if (known) {
       fillContacts(known, phone, email);
       if (l.program && known.program === UNKNOWN_PROGRAM) run('UPDATE students SET program = ? WHERE id = ?', l.program, known.id);
+      // Saying "under 18" later still locks the record. It never unlocks one.
+      if (l.isMinor && !known.is_minor) markMinor(known.id);
       recordConsent(known.id, l.consent, now);
       changed(known);
       return { id: known.id, existing: true };
@@ -52,13 +54,26 @@ function fillContacts(s: any, phone: string | null, email: string | null) {
   if (phone && !s.phone_idx) run('UPDATE students SET phone_enc=?, phone_mask=?, phone_idx=? WHERE id=?', seal(key, phone, `${s.id}:phone`), maskPhone(phone), contactIndex('phone', phone), s.id);
   if (email && !s.email_idx && !findByContact(null, email)) run('UPDATE students SET email_enc=?, email_mask=?, email_idx=? WHERE id=?', seal(key, email, `${s.id}:email`), maskEmail(email), contactIndex('email', email), s.id);
 }
-export function recordConsent(studentId: string, c: { what: string; by: string; via: string }, at = Date.now()) {
-  run('INSERT INTO consents VALUES (?,?,?,?,?,?,?)', newId('con'), studentId, c.what, c.by, NOTICE, c.via, at);
+/** Lock a student until a parent agrees. One way only: staff can't clear it. */
+export function markMinor(id: string) {
+  run('UPDATE students SET is_minor = 1, guardian_ok_at = NULL WHERE id = ?', id);
+  audit({ action: 'consent.minor', studentId: id });
+}
+/** The parent's own number: sealed and masked like the student's, and it has to be a different one. */
+export function saveGuardianPhone(s: any, raw: string) {
+  const phone = normalisePhone(raw);
+  if (!phone) throw new Deny(400, 'bad_phone', 'Add the parent’s 10-digit phone number.');
+  const idx = contactIndex('phone', phone);
+  if (idx === s.phone_idx) throw new Deny(409, 'same_phone', 'That is the student’s own number. Add the parent’s.');
+  run('UPDATE students SET guardian_enc = ?, guardian_mask = ?, guardian_idx = ? WHERE id = ?', seal(unwrapStudentKey(s.student_key, s.id), phone, `${s.id}:guardian`), maskPhone(phone), idx, s.id);
+}
+export function recordConsent(studentId: string, c: { what: string; by: string; via: string; notice?: string }, at = Date.now()) {
+  run('INSERT INTO consents VALUES (?,?,?,?,?,?,?)', newId('con'), studentId, c.what, c.by, c.notice ?? NOTICE, c.via, at);
 }
 
 /** The only function that turns a stored contact back into a number. Called by the gateway, never by a screen. */
-export function contactForSending(s: any, kind: 'phone' | 'email'): string {
-  if (!s.student_key || !s[`${kind}_enc`]) throw new Deny(409, 'no_contact', kind === 'phone' ? 'This student has no phone number on record.' : 'This student has no email address on record.');
+export function contactForSending(s: any, kind: 'phone' | 'email' | 'guardian'): string {
+  if (!s.student_key || !s[`${kind}_enc`]) throw new Deny(409, 'no_contact', kind === 'guardian' ? 'Add the parent’s phone number first.' : kind === 'phone' ? 'This student has no phone number on record.' : 'This student has no email address on record.');
   return open(unwrapStudentKey(s.student_key, s.id), s[`${kind}_enc`], `${s.id}:${kind}`).toString('utf8');
 }
 export function sealText(s: any, eventId: string, body: string) { return seal(unwrapStudentKey(s.student_key, s.id), body, eventId); }
@@ -131,7 +146,7 @@ export function card(s: any) {
     id: s.id, name: s.name, city: s.city, language: s.language, program: s.program, source: s.source, stage: s.stage, stageAt: s.stage_at,
     owner: s.owner_name ?? null, ownerId: s.owner_id, phone: s.phone_mask, email: s.email_mask, createdAt: s.created_at,
     lastInAt: s.last_in_at, lastOutAt: s.last_out_at, unread: s.unread, nextAt: s.next_at, nextWhat: s.next_what,
-    replyBy: late, blocked: canMessage(s), minor: !!s.is_minor, guardianOkAt: s.guardian_ok_at, optedOut: !!s.opted_out_at,
+    replyBy: late, blocked: canMessage(s), minor: !!s.is_minor, guardianOkAt: s.guardian_ok_at, guardian: s.guardian_mask, optedOut: !!s.opted_out_at,
     erased: !!s.erased_at, lostReason: s.lost_reason, score: readiness(s),
   };
 }
@@ -142,7 +157,8 @@ export const CARD_SQL = `SELECT s.*, u.name AS owner_name,
 export function erase(s: any) {
   tx(() => {
     run(`UPDATE students SET name = 'Erased student', city = NULL, student_key = NULL, phone_enc = NULL, phone_mask = NULL, phone_idx = NULL,
-         email_enc = NULL, email_mask = NULL, email_idx = NULL, next_at = NULL, next_what = NULL, unread = 0, erased_at = ? WHERE id = ?`, Date.now(), s.id);
+         email_enc = NULL, email_mask = NULL, email_idx = NULL, guardian_enc = NULL, guardian_mask = NULL, guardian_idx = NULL, next_at = NULL, next_what = NULL, unread = 0, erased_at = ? WHERE id = ?`, Date.now(), s.id);
     run('UPDATE events SET body_enc = NULL WHERE student_id = ?', s.id);
+    run(`UPDATE consents SET given_by = 'Parent' WHERE student_id = ? AND given_by LIKE 'Parent:%'`, s.id);
   });
 }
