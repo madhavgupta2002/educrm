@@ -33,7 +33,7 @@ export function Today({ me, open }: { me: Me; open?: string }) {
     <div className="today">
       <section className="queue" aria-label="Your list for today">
         <header><h1>Today</h1><p><strong>{data.doneToday}</strong> reached, <strong>{items.length}</strong> to go</p></header>
-        {!items.length && <Empty title="All clear">Nobody is waiting. New enquiries will appear here on their own.</Empty>}
+        {!items.length && <Empty title="All clear" />}
         {GROUPS.map(([g, title]) => { const list = items.filter((i) => i.group === g); return list.length > 0 && (
           <div key={g}><h2>{title}<span>{list.length}</span></h2>
             <ul>{list.map((s) => { const d = due(s); return <li key={s.id}><a href={`#/today/${s.id}`} aria-current={s.id === id ? 'true' : undefined} className={d.hot ? 'hot' : ''}>

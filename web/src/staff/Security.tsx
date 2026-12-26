@@ -12,10 +12,10 @@ export function Security() {
   if (!d) return <Loading />;
   return (
     <div className="sheet security">
-      <header className="title"><h1>Security</h1><p className="muted">Open only from {d.network}, on {d.devices.filter((x: any) => x.status === 'active').length} registered {d.devices.length === 1 ? 'device' : 'devices'}.</p></header>
+      <header className="title"><h1>Security</h1><p className="muted">{d.network}</p></header>
       <dl className="tiles">
         <div><dt>Attempts stopped today</dt><dd>{d.blockedToday}</dd></div>
-        <div><dt>Student files opened today</dt><dd>{d.opensToday}<small>a counsellor can open {d.viewLimit} an hour</small></dd></div>
+        <div><dt>Student files opened today</dt><dd>{d.opensToday}<small>limit {d.viewLimit} an hour</small></dd></div>
         <div><dt>Lines in the access log</dt><dd>{d.lines.toLocaleString('en-IN')}<small>{chain ? (chain.ok ? <span className="ok">Checked just now, every seal matches</span> : <span className="error">Changed at line {chain.brokenAt}</span>) : <button className="link" onClick={async () => { try { setChain(await api('POST', '/api/security/verify')); } catch (e) { oops(e); } }}>Check nobody changed it</button>}</small></dd></div>
       </dl>
       <Drill onDone={reload} />
@@ -24,7 +24,7 @@ export function Security() {
         <section className="panel"><div className="panel-head"><h2>Registered devices</h2><button className="btn small" onClick={() => { setCode(null); setAdding(true); }}><MonitorCheck size={16} />Add a PC</button></div>
           <ul className="devices">{d.devices.map((x: any) => <li key={x.id} className={x.status}><div><strong>{x.label}</strong><small>{x.status === 'removed' ? 'Removed' : x.current ? 'This PC' : x.user ? `${x.user}, ${x.seenAt ? ago(x.seenAt) : ''}` : 'Nobody signed in'}</small></div>{x.status === 'active' && !x.current && <button className="btn text small danger" onClick={async () => { try { await api('POST', `/api/devices/${x.id}/remove`); toast(`${x.label} removed and signed out`); reload(); } catch (e) { oops(e); } }}>Remove</button>}</li>)}</ul></section>
       </div>
-      {adding && <Dialog title="Add an office PC" onClose={() => setAdding(false)}>{code ? <div className="stack"><p>On that PC, open EduCRM and enter:</p><p className="bigcode">{code.code}</p><p className="muted">Works once, for {code.minutes} minutes, only on the office network.</p></div>
+      {adding && <Dialog title="Add an office PC" onClose={() => setAdding(false)}>{code ? <div className="stack"><p>Enter on that PC:</p><p className="bigcode">{code.code}</p><p className="muted">Valid for {code.minutes} minutes</p></div>
         : <form className="stack" onSubmit={async (e) => { e.preventDefault(); try { setCode(await api('POST', '/api/devices/codes', { label: new FormData(e.currentTarget).get('label') })); } catch (x) { oops(x); } }}><label className="field"><span>Name for the PC</span><input name="label" placeholder="Counselling room 3" autoFocus /></label><button className="btn main">Get a code</button></form>}</Dialog>}
     </div>
   );
@@ -61,7 +61,7 @@ function Drill({ onDone }: { onDone: () => void }) {
   const run = async () => { setBusy(true); set([]); for (let i = 0; i < ATTACKS.length; i++) { let r: Result; try { r = await ATTACKS[i].run(); } catch (e) { r = { status: 0, message: (e as Error).message }; } set((s) => [...s, r]); await new Promise((x) => setTimeout(x, 260)); } setBusy(false); onDone(); };
   const stopped = res.filter((r) => r && r.status >= 400).length;
   return (
-    <section className="panel drill"><div className="panel-head"><div><h2>Try to steal the data</h2><p className="muted">{res.length === ATTACKS.length ? `${stopped} of ${ATTACKS.length} attacks stopped. Each one is now in the log below.` : 'Runs nine real attacks from this browser against the live server.'}</p></div><button className="btn main" disabled={busy} onClick={run}><Play size={16} />{res.length && !busy ? 'Run again' : 'Run the drill'}</button></div>
-      <ol>{ATTACKS.map((a, i) => { const r = res[i], ok = r && r.status >= 400; return <li key={a.name} className={r ? (ok ? 'ok' : 'bad') : ''}><strong>{a.name}</strong><span>{r ? r.message : 'Not tried yet'}</span><b>{r ? (ok ? `Stopped, ${r.status}` : 'Not stopped') : ''}</b></li>; })}</ol></section>
+    <section className="panel drill"><div className="panel-head"><div><h2>Security drill</h2>{res.length === ATTACKS.length && <p className="muted">{stopped} of {ATTACKS.length} stopped</p>}</div><button className="btn main" disabled={busy} onClick={run}><Play size={16} />{res.length && !busy ? 'Run again' : 'Run the drill'}</button></div>
+      <ol>{ATTACKS.map((a, i) => { const r = res[i], ok = r && r.status >= 400; return <li key={a.name} className={r ? (ok ? 'ok' : 'bad') : ''}><strong>{a.name}</strong><span>{r ? r.message : ''}</span><b>{r ? (ok ? `Stopped, ${r.status}` : 'Not stopped') : ''}</b></li>; })}</ol></section>
   );
 }

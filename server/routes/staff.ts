@@ -76,7 +76,7 @@ staff.on('GET', '/api/today', (c) => {
 /* Lists are small on purpose: 25 rows, masked, no total dump */
 staff.on('GET', '/api/students', (c) => {
   const q = c.url.searchParams;
-  if (Number(q.get('limit') || 0) > config.pageSize) throw new Deny(403, 'bulk_blocked', `Lists show ${config.pageSize} students at a time. Bulk reads are blocked.`, 'bulk.blocked');
+  if (Number(q.get('limit') || 0) > config.pageSize) throw new Deny(403, 'bulk_blocked', `Limit is ${config.pageSize} a page`, 'bulk.blocked');
   const page = Math.max(0, Math.min(40, Number(q.get('page')) || 0));
   const { sql, args } = scope(c.user);
   const where = [sql], vals: any[] = [...args];
@@ -104,8 +104,8 @@ staff.on('GET', '/api/pipeline', (c) => {
 });
 
 /* These two addresses exist only to catch and record attempts */
-staff.on('GET', '/api/export', () => { throw new Deny(403, 'export_blocked', 'EduCRM has no export. This attempt was recorded.', 'export.blocked'); });
-staff.on('GET', '/api/students/:id/contact', (c) => { throw new Deny(403, 'contact_hidden', 'Numbers and addresses are never shown, to any role. This attempt was recorded.', 'contact.blocked', studentFor(c, c.params.id).id); });
+staff.on('GET', '/api/export', () => { throw new Deny(403, 'export_blocked', 'Export blocked', 'export.blocked'); });
+staff.on('GET', '/api/students/:id/contact', (c) => { throw new Deny(403, 'contact_hidden', 'Contact hidden', 'contact.blocked', studentFor(c, c.params.id).id); });
 
 /* One student, one timeline */
 staff.on('GET', '/api/students/:id', (c) => {
@@ -149,7 +149,7 @@ staff.on('POST', '/api/students/:id/messages', async (c) => {
 });
 staff.on('POST', '/api/students/:id/notes', (c) => {
   const s = studentFor(c, c.params.id), body = text(c.body.text, 2000, 'a note');
-  if (hasContacts(body)) throw new Deny(422, 'private_contact', 'Notes can’t hold phone numbers, emails or UPI IDs. The student’s contact is already saved, hidden.', 'message.blocked', s.id);
+  if (hasContacts(body)) throw new Deny(422, 'private_contact', 'Remove the phone number, email or UPI ID', 'message.blocked', s.id);
   record(s, { channel: 'note', direction: 'note', text: body, userId: c.user.id });
 });
 staff.on('PATCH', '/api/students/:id', (c) => {
@@ -317,7 +317,7 @@ staff.on('POST', '/api/security/try-edit-log', (c) => {
   try { db.exec(`UPDATE audit SET detail = 'nothing happened' WHERE seq = 1`); } catch (e) { refused = (e as Error).message; }
   db.exec('ROLLBACK TO drill'); db.exec('RELEASE drill');
   if (!refused) throw new Error('audit triggers are missing');
-  throw new Deny(403, 'log_locked', `The database refused: ${refused}.`, 'log.tamper');
+  throw new Deny(403, 'log_locked', `Log is locked`, 'log.tamper');
 });
 staff.on('POST', '/api/devices/codes', (c) => {
   requireRole(c, 'manager');
@@ -338,5 +338,5 @@ staff.on('POST', '/api/devices/:id/remove', (c) => {
 staff.on('POST', '/api/attempt', (c) => {
   rateLimit(`attempt:${c.user.id}`, 60, 60_000);
   const what = c.body.what === 'print' ? 'print' : 'copy';
-  throw new Deny(403, `${what}_blocked`, what === 'print' ? 'Printing student data is blocked and was recorded.' : 'Copying student data is blocked and was recorded.', `${what}.blocked`);
+  throw new Deny(403, `${what}_blocked`, what === 'print' ? 'Printing blocked' : 'Copying blocked', `${what}.blocked`);
 });

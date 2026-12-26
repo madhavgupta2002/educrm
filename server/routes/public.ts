@@ -18,7 +18,7 @@ export const publicRoutes = new Router();
 export function acceptWebhook(name: string, raw: Buffer, headers: Record<string, any>, ip = '') {
   const p = Object.hasOwn(providers, name) ? providers[name as keyof typeof providers] : null;
   if (!p) throw new Deny(404, 'no_provider', 'Unknown provider.');
-  if (!p.verify(raw, headers)) { audit({ action: 'webhook.forged', ok: false, ip, detail: `${p.label} message with a wrong signature` }); throw new Deny(401, 'bad_signature', 'Signature does not match.'); }
+  if (!p.verify(raw, headers)) { audit({ action: 'webhook.forged', ok: false, ip, detail: `${p.label} message with a wrong signature` }); throw new Deny(401, 'bad_signature', 'Signature does not match'); }
   let body: any;
   try { body = JSON.parse(raw.toString('utf8')); } catch { throw new Deny(400, 'bad_json', 'That request could not be read.'); }
   return p.parse(body).map(receive);
@@ -53,7 +53,7 @@ publicRoutes.on('POST', '/gw/enquiry', (c) => {
 });
 /** Partner portals and lead ads post here, signed. */
 publicRoutes.on('POST', '/gw/partner-lead', (c) => {
-  if (!config.webhookSecret || !safeEqual(String(c.req.headers['x-educrm-signature'] || ''), hmac(config.webhookSecret, c.raw))) throw new Deny(401, 'bad_signature', 'Signature does not match.', 'webhook.forged');
+  if (!config.webhookSecret || !safeEqual(String(c.req.headers['x-educrm-signature'] || ''), hmac(config.webhookSecret, c.raw))) throw new Deny(401, 'bad_signature', 'Signature does not match', 'webhook.forged');
   enquiry(c, text(c.body.source, 40, 'a source', false) || 'Partner portal', 'Partner form');
 });
 

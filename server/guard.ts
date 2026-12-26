@@ -29,7 +29,7 @@ export function requireOffice(c: Ctx) {
     c.ip = place === 'office' ? `192.168.1.${20 + (n % 200)}` : `49.36.${n % 250}.${(n >> 4) % 250}`;
     if (place === 'office') return;
   } else if (office.check(c.ip, isIPv6(c.ip) ? 'ipv6' : 'ipv4')) return;
-  throw new Deny(403, 'outside_office', 'EduCRM only opens on the office network.', 'network.blocked');
+  throw new Deny(403, 'outside_office', 'Not on the office network', 'network.blocked');
 }
 
 /* Gate 2: a registered device. The private key was created inside that browser and cannot be exported. */
@@ -43,14 +43,14 @@ export function verifySignature(publicKey: string, c: Ctx, deviceId: string) {
   const ts = Number(h['x-device-time']), nonce = String(h['x-device-nonce'] || ''), sig = String(h['x-device-signature'] || '');
   const now = Date.now();
   if (!ts || Math.abs(now - ts) > SKEW || ts < bootAt - 2000) throw new Deny(401, 'stale_request', 'This request is too old. Check the clock on this PC and try again.', 'device.stale');
-  if (!/^[\w-]{16,64}$/.test(nonce)) throw new Deny(401, 'device_unknown', 'This device is not registered.', 'device.blocked');
+  if (!/^[\w-]{16,64}$/.test(nonce)) throw new Deny(401, 'device_unknown', 'Device not registered', 'device.blocked');
   const message = [c.method, c.url.pathname + c.url.search, ts, nonce, sha256(c.raw)].join('\n');
   let key = keys.get(publicKey);
   if (!key) keys.set(publicKey, (key = createPublicKey({ key: JSON.parse(publicKey), format: 'jwk' })));
   if (!verify('sha256', Buffer.from(message), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')))
-    throw new Deny(401, 'bad_signature', 'This request was changed on the way or came from another device.', 'device.forged');
+    throw new Deny(401, 'bad_signature', 'Signature does not match', 'device.forged');
   const id = `${deviceId}:${nonce}`;
-  if (seen.has(id)) throw new Deny(401, 'replayed', 'This request was already used once.', 'device.replayed');
+  if (seen.has(id)) throw new Deny(401, 'replayed', 'Request already used', 'device.replayed');
   seen.set(id, now + 2 * SKEW);
 }
 setInterval(() => { const now = Date.now(); for (const [k, t] of seen) if (t < now) seen.delete(k); }, 30_000).unref();
@@ -58,7 +58,7 @@ setInterval(() => { const now = Date.now(); for (const [k, t] of seen) if (t < n
 export function requireDevice(c: Ctx) {
   const id = String(c.req.headers['x-device-id'] || '');
   const d = id && get('SELECT * FROM devices WHERE id = ?', id);
-  if (!d) throw new Deny(401, 'device_unknown', 'This device is not registered. Ask your manager for a registration code.', 'device.blocked');
+  if (!d) throw new Deny(401, 'device_unknown', 'Device not registered', 'device.blocked');
   c.deviceId = d.id;
   if (d.status !== 'active') throw new Deny(401, 'device_removed', 'This device was removed. Ask your manager for a new code.', 'device.blocked');
   verifySignature(d.public_key, c, d.id);
@@ -110,7 +110,7 @@ export function spendView(c: Ctx, studentId: string) {
     `SELECT DISTINCT student_id FROM audit WHERE user_id = ? AND (? = '' OR device_id = ?) AND action = 'student.open' AND ok = 1 AND at > ?`, c.user.id, device, device, hour);
   if (opened.length < config.viewBudget[c.user.role] || opened.some((o) => o.student_id === studentId)) return;
   if (config.demo) endSessions('device_id = ?', device); else endSessions('user_id = ?', c.user.id);
-  throw new Deny(429, 'view_limit', 'You opened too many students in one hour, so EduCRM signed you out. Your manager can see this.', 'views.exceeded', studentId);
+  throw new Deny(429, 'view_limit', 'Hourly view limit reached', 'views.exceeded', studentId);
 }
 
 export function endSessions(where: 'token_hash = ?' | 'user_id = ?' | 'device_id = ?', value: string) {

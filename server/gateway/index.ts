@@ -73,10 +73,10 @@ export type SendOptions = { channel: Channel; text: string; user: User | null; t
 export async function send(s: any, o: SendOptions): Promise<string> {
   const blocked = canMessage(s);
   if (blocked && !(o.toGuardian && !s.opted_out_at && !s.erased_at)) throw new Deny(409, 'no_consent', blocked, 'outreach.blocked', s.id);
-  if (o.user && hasContacts(o.text)) throw new Deny(422, 'private_contact', 'Remove the phone number, email or UPI ID. Students reach you through EduCRM, so nothing moves to a private number.', 'message.blocked', s.id);
+  if (o.user && hasContacts(o.text)) throw new Deny(422, 'private_contact', 'Remove the phone number, email or UPI ID', 'message.blocked', s.id);
   if (o.channel === 'webchat') return record(s, { channel: 'webchat', direction: 'out', text: o.text, userId: o.user?.id });
   if (o.channel !== 'whatsapp' && o.channel !== 'sms' && o.channel !== 'email') throw new Deny(400, 'bad_channel', 'Pick a channel.');
-  if (o.channel === 'whatsapp' && !o.template && !whatsappOpen(s)) throw new Deny(409, 'window_closed', 'WhatsApp allows free typing for 24 hours after the student writes. Pick a saved reply, or use SMS or email.');
+  if (o.channel === 'whatsapp' && !o.template && !whatsappOpen(s)) throw new Deny(409, 'window_closed', '24-hour window closed. Pick a saved reply.');
   const p = providers[o.channel];
   const to = contactForSending(s, o.channel === 'email' ? 'email' : 'phone');
   if (!channelReady(o.channel)) throw new Deny(503, 'not_connected', `${p.label} is not connected yet. Ask your manager to add its keys.`);

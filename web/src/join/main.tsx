@@ -24,7 +24,7 @@ function VideoRoom() {
   };
   if (state === 'loading') return null;
   if (state === 'over') return <main className="note"><h1>The call is over</h1><p>{why}</p>{docked && <button className="btn" onClick={back}>Back to messages</button>}</main>;
-  if (state === 'ready') return <main className="note"><Video size={34} /><h1>Your counsellor is waiting</h1><p>The video goes straight between you and Meridian University. It is not recorded.</p><button className="btn main" onClick={join}>Join the video call</button></main>;
+  if (state === 'ready') return <main className="note"><Video size={34} /><h1>Your counsellor is waiting</h1><p>Not recorded</p><button className="btn main" onClick={join}>Join the video call</button></main>;
   return <main className="video"><video ref={them} autoPlay playsInline muted={docked} className="them" /><video ref={self} autoPlay playsInline muted className="self" />{state === 'joining' && <p>Connecting</p>}<div className="bar"><button className="btn" aria-pressed={muted} onClick={() => { link.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={18} /> : <Mic size={18} />}{muted ? 'Unmute' : 'Mute'}</button><button className="btn red" onClick={() => void send('/gw/room/leave').catch(() => {})}><PhoneOff size={18} />Leave</button></div></main>;
 }
 

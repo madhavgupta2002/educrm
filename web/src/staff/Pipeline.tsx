@@ -11,7 +11,7 @@ export function Pipeline({ me }: { me: Me }) {
   const move = async (s: any, stage: string) => { if (s.stage === stage) return; try { await api('PATCH', `/api/students/${s.id}`, { stage }); toast(`${s.name} moved to ${STAGE[stage]}`); reload(); } catch (e) { oops(e); } };
   return (
     <div className="board-wrap">
-      <header className="title"><h1>{me.role === 'counsellor' ? 'My pipeline' : me.role === 'lead' ? `${me.team} pipeline` : 'Pipeline'}</h1><p className="muted">Drag a card to move it, or open it and pick a stage. {data.lost} lost so far.</p></header>
+      <header className="title"><h1>{me.role === 'counsellor' ? 'My pipeline' : me.role === 'lead' ? `${me.team} pipeline` : 'Pipeline'}</h1><p className="muted">Lost: {data.lost}</p></header>
       <div className="board">{data.columns.map((c: any) => (
         <section key={c.stage} className={over === c.stage ? 'over' : ''} onDragOver={(e) => { e.preventDefault(); setOver(c.stage); }} onDragLeave={() => setOver('')} onDrop={() => { setOver(''); if (drag) void move(drag, c.stage); setDrag(null); }}>
           <h2>{STAGE[c.stage]}<span>{c.count}</span></h2>

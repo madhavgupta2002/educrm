@@ -15,7 +15,7 @@ export function StudentPane({ id, me }: { id: string; me: Me }) {
   const start = async (kind: 'call' | 'video') => { try { emit('room', { ...(await api('POST', `/api/students/${id}/${kind}`)), name: s.name }); } catch (e) { oops(e); } };
   if (error && !s) return <Empty title={error.message} />;
   if (!s) return <Loading />;
-  if (s.erased) return <Empty title="This student’s data was erased">Their key was destroyed, so messages and contacts can’t be recovered. The access log is kept.</Empty>;
+  if (s.erased) return <Empty title="Data erased"></Empty>;
   const found: Record<string, number> = {}; for (const e of s.timeline) found[e.channel] = (found[e.channel] ?? 0) + 1;
   return (
     <>
@@ -61,7 +61,7 @@ function Timeline({ s, only }: { s: any; only: string | null }) {
             </li>];
         })}
       </ol>
-      {!items.length && <p className="muted pad">{s.blocked ? 'No conversation yet.' : 'No conversation yet. Send the first hello below.'}</p>}
+      {!items.length && <p className="muted pad">No conversation yet</p>}
     </div>
   );
 }
@@ -84,7 +84,7 @@ function Composer({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
         <button type="button" aria-pressed={note} onClick={() => { setMode('note'); setErr(''); }}><StickyNote size={16} />Note</button>
       </div>
       <textarea rows={3} value={text} maxLength={2000} aria-label={note ? 'Private note' : 'Message'} onChange={(e) => { setText(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
-        placeholder={note ? 'Only your team sees this' : shut ? 'Pick a saved reply. WhatsApp allows free typing for 24 hours after a student writes.' : `Write to ${s.name.split(' ')[0]}`} />
+        placeholder={note ? 'Private note' : shut ? 'Pick a saved reply' : `Write to ${s.name.split(' ')[0]}`} />
       {err && <p className="error" role="alert">{err}</p>}
       <div className="row">
         {!note && <><select value={tpl} onChange={(e) => void use(e.target.value)} aria-label="Saved replies"><option value="">Saved replies</option>{me.templates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
@@ -100,8 +100,7 @@ function Composer({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
 function Blocked({ s, reload }: { s: any; reload: () => void }) {
   const [asked, setAsked] = useState(false), minor = s.minor && !s.guardianOkAt && !s.optedOut;
   return (
-    <div className="stopper"><ShieldCheck size={22} /><div><strong>{s.blocked}</strong>
-      <p>{minor ? (asked ? 'Link sent. This opens by itself once the parent agrees.' : 'Send the parent a link. Calls and messages unlock when they agree.') : 'Their timeline stays here for your records.'}</p></div>
+    <div className="stopper"><ShieldCheck size={22} /><div><strong>{s.blocked}</strong>{minor && asked && <p>Link sent</p>}</div>
       {minor && <button className="btn main" disabled={asked} onClick={async () => { try { await api('POST', `/api/students/${s.id}/guardian`); setAsked(true); reload(); } catch (e) { oops(e); } }}>Ask the parent</button>}
     </div>
   );
@@ -116,8 +115,7 @@ function Side({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
   return (
     <aside className="side" aria-label="Student details">
       <section><h2>Contact <Lock size={14} aria-hidden /></h2>
-        <dl className="facts"><dt>Phone</dt><dd><Masked value={s.phone} label="Phone" /></dd><dt>Email</dt><dd><Masked value={s.email} label="Email" /></dd><dt>Speaks</dt><dd>{s.language}</dd></dl>
-        <p className="hint">Hidden from everyone. EduCRM dials and sends for you.</p></section>
+        <dl className="facts"><dt>Phone</dt><dd><Masked value={s.phone} label="Phone" /></dd><dt>Email</dt><dd><Masked value={s.email} label="Email" /></dd><dt>Speaks</dt><dd>{s.language}</dd></dl></section>
       <section><h2>Stage</h2>
         <ol className="steps" aria-label={`Stage: ${STAGE[s.stage]}`}>{steps.map((x, i) => <li key={x} className={s.stage === 'lost' ? '' : i < at ? 'done' : i === at ? 'now' : ''}><button onClick={() => x !== s.stage && patch({ stage: x }, `Moved to ${STAGE[x]}`)} title={`Move to ${STAGE[x]}`}>{STAGE[x]}</button></li>)}</ol>
         {s.stage === 'lost' ? <p className="hint">Lost: {s.lostReason}</p> : <div className="row">{next && <button className="btn small" onClick={() => patch({ stage: next }, `Moved to ${STAGE[next]}`)}>Move to {STAGE[next]}</button>}{s.stage !== 'enrolled' && <button className="btn text small" onClick={() => setLosing(true)}>Mark lost</button>}</div>}</section>
@@ -133,7 +131,7 @@ function Side({ s, me, reload }: { s: any; me: Me; reload: () => void }) {
       {me.role === 'manager' && <section><button className="btn text small danger" onClick={() => setErasing(true)}><Trash2 size={15} />Erase at the student’s request</button></section>}
       {losing && <Dialog title={`Why did ${s.name.split(' ')[0]} drop out?`} onClose={() => setLosing(false)}><div className="choices">{['Joined another college', 'Fees too high', 'Stopped replying', 'Wants a different city', 'Not eligible'].map((r) => <button key={r} className="btn" onClick={() => { setLosing(false); void patch({ stage: 'lost', lostReason: r }, 'Marked lost'); }}>{r}</button>)}</div></Dialog>}
       {erasing && <Dialog title={`Erase ${s.name}?`} onClose={() => setErasing(false)}><form className="stack" onSubmit={async (e) => { e.preventDefault(); try { await api('POST', `/api/students/${s.id}/erase`, { confirm: new FormData(e.currentTarget).get('name') }); setErasing(false); toast('Student erased'); reload(); } catch (x) { oops(x); } }}>
-        <p>This destroys the key to their contacts and messages. It can’t be undone. The access log stays.</p><label className="field"><span>Type {s.name} to confirm</span><input name="name" autoComplete="off" autoFocus /></label><button className="btn red">Erase for good</button></form></Dialog>}
+        <p>This can’t be undone.</p><label className="field"><span>Type {s.name} to confirm</span><input name="name" autoComplete="off" autoFocus /></label><button className="btn red">Erase for good</button></form></Dialog>}
     </aside>
   );
 }

@@ -31,7 +31,7 @@ const PEOPLE = [
   ['vikram', 'Vikram Rao', 'manager', null, 'English|Hindi|Kannada'],
 ] as const;
 export const PERSONAS = [
-  { id: 'priya', title: 'Counsellor', does: 'Answers their own students' }, { id: 'meera', title: 'Team lead', does: 'Shares out enquiries' }, { id: 'vikram', title: 'Manager', does: 'Sees results and security' },
+  { id: 'priya', title: 'Counsellor' }, { id: 'meera', title: 'Team lead' }, { id: 'vikram', title: 'Manager' },
 ];
 const FIRST = 'Aditi Akash Ananya Aniket Anjali Ayaan Bhavna Chirag Deepika Devansh Divya Farhan Gauri Harsh Isha Jatin Kabir Karan Kiran Komal Kunal Lavanya Manav Manish Megha Mohit Naina Neel Neha Nisha Omkar Pallavi Parth Pooja Pranav Rahul Rhea Ritika Riya Rohit Sahil Sakshi Samar Shreya Siddharth Simran Sneha Sohail Tanvi Tara Uday Varun Vidya Yash Zoya'.split(' ');
 const LAST = 'Agarwal Ansari Bhat Bose Chauhan Chopra Das Desai Dutta Fernandes Ghosh Goyal Gupta Iyer Jain Jha Kaur Khan Kulkarni Kumar Malhotra Menon Mishra Nair Pandey Patel Patil Pillai Rao Rathore Reddy Saxena Sen Shah Singh Sinha Thakur Tiwari Varma Yadav'.split(' ');
@@ -157,7 +157,7 @@ export function seed() {
 
     for (let i = 0; i < 9; i++) {
       const at = now - between(1, 40) * HOUR;
-      const [action, detail, who] = pick([['network.blocked', 'EduCRM only opens on the office network.', null], ['device.blocked', 'This device is not registered. Ask your manager for a registration code.', null], ['export.blocked', 'EduCRM has no export. This attempt was recorded.', 'arjun'], ['copy.blocked', 'Copying student data is blocked and was recorded.', 'dev'], ['login.failed', 'That email and password don’t match.', null]] as const);
+      const [action, detail, who] = pick([['network.blocked', 'Not on the office network', null], ['device.blocked', 'Device not registered', null], ['export.blocked', 'Export blocked', 'arjun'], ['copy.blocked', 'Copying blocked', 'dev'], ['login.failed', 'That email and password don’t match.', null]] as const);
       later(at, () => audit({ action, ok: false, detail, userId: who, ip: action === 'network.blocked' ? `49.36.${80 + i}.17` : `192.168.1.${40 + i}`, at }));
     }
     jobs.sort((x, y) => x.at - y.at).forEach((j) => j.go());

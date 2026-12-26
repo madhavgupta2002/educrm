@@ -4,7 +4,7 @@ import { emit, open, setUnregistered } from '../lib/api.ts';
 import { demoSignIn } from './Door.tsx';
 import { oops, toast, type Me } from './ui.tsx';
 
-export type Demo = { personas: { id: string; title: string; name: string; email: string; does: string }[]; password: string; place: 'office' | 'home' };
+export type Demo = { personas: { id: string; title: string; name: string; email: string }[]; password: string; place: 'office' | 'home' };
 /** Shown only when the server runs in demo mode. Each choice changes what the server sees, not just this page. */
 export function DemoBar({ demo, setDemo, me, enter, phone, setPhone, unregistered }: { demo: Demo; setDemo: (d: Demo) => void; me: Me | null; enter: () => Promise<void>; phone: boolean; setPhone: (v: boolean) => void; unregistered: boolean }) {
   const [busy, setBusy] = useState(false);

@@ -17,9 +17,9 @@ function Page() {
     <>
       <header className="bar"><strong>Meridian University</strong><span>Gurugram, Haryana</span></header>
       <main>
-        <section className="hero"><h1>Admissions for 2027 are open.</h1><p>Seven programmes, small classes and a counsellor who stays with you from first question to first day.</p>
+        <section className="hero"><h1>Admissions for 2027 are open.</h1>
           <ul>{site.programs.map((p) => <li key={p}>{p}</li>)}</ul></section>
-        <section className="enquire">{done ? <div className="thanks"><h2>Thank you. A counsellor will write to you soon.</h2><p>Most students hear back within 15 minutes during office hours.</p><button className="btn" onClick={() => setDone(false)}>Ask something else</button></div> :
+        <section className="enquire">{done ? <div className="thanks"><h2>Thank you. A counsellor will contact you.</h2><button className="btn" onClick={() => setDone(false)}>Ask something else</button></div> :
           <form onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setErr(''); try { await open('POST', '/gw/enquiry', send(f)); setDone(true); } catch (x) { setErr((x as Error).message); } }}>
             <h2>Ask us anything</h2>
             <label className="field"><span>Name</span><input name="name" autoComplete="name" /></label>
@@ -28,7 +28,7 @@ function Page() {
             <label className="field"><span>Your question (optional)</span><textarea name="question" rows={3} /></label>
             <Agree notice={site.notice} />{err && <p className="error" role="alert">{err}</p>}<button className="btn main">Send my question</button></form>}</section>
       </main>
-      <footer>Meridian University is a made-up college for the EduCRM demo. Please don’t enter real details.</footer>
+      <footer>Demo site. Don’t enter real details.</footer>
       <Chat site={site} />
     </>
   );

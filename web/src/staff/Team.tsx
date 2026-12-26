@@ -11,7 +11,7 @@ export function Team({ me }: { me: Me }) {
     <div className="sheet">
       <header className="title"><h1>{me.team ? `${me.team} desk` : 'All desks'}</h1></header>
       <section className="late">
-        <header><div><h2>{data.late.length ? `${data.late.length} ${data.late.length === 1 ? 'enquiry has' : 'enquiries have'} waited over ${data.firstReplyMins} minutes` : 'Nobody is waiting too long'}</h2><p className="muted">{data.late.length ? 'Share them out again and EduCRM picks the next free counsellor who speaks their language.' : `Every new enquiry got a reply within ${data.firstReplyMins} minutes, or still has time.`}</p></div>
+        <header><div><h2>{data.late.length ? `${data.late.length} ${data.late.length === 1 ? 'enquiry has' : 'enquiries have'} waited over ${data.firstReplyMins} minutes` : 'Nobody is waiting too long'}</h2></div>
           {me.role === 'lead' && data.late.length > 0 && <button className="btn main" onClick={act(async () => { const { moved } = await api('POST', '/api/team/rescue'); return `${moved} shared out again`; })}>Share them out</button>}</header>
         {data.late.length > 0 && <ul>{data.late.map((s: any) => <li key={s.id}><a href={`#/student/${s.id}`}><strong>{s.name}</strong><span>{s.program}, {s.language}</span><span className="due">{s.owner ? `With ${s.owner}` : 'Nobody yet'}, came {ago(s.createdAt)}</span></a></li>)}</ul>}
       </section>

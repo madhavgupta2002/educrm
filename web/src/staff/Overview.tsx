@@ -11,7 +11,7 @@ export function Overview() {
   const enrolled = d.funnel[5].n, maxSource = Math.max(...d.sources.map((s: any) => s.n), 1);
   return (
     <div className="sheet overview">
-      <header className="title"><h1>Overview</h1><p className="muted">All desks. Usage and replies cover the last 30 days.</p></header>
+      <header className="title"><h1>Overview</h1><p className="muted">Last 30 days</p></header>
       <dl className="tiles">
         <div><dt>Enrolled</dt><dd>{enrolled}<small>of {top} enquiries, {Math.round((enrolled / top) * 100)}%</small></dd></div>
         <div><dt>Typical first reply</dt><dd>{d.medianReply ?? '–'} min<small>{d.onTime}% within 15 minutes</small></dd></div>
@@ -20,7 +20,7 @@ export function Overview() {
       <div className="grid2">
         <section className="panel"><h2>From enquiry to enrolment</h2>
           <ol className="funnel">{d.funnel.map((f: any, i: number) => <li key={f.stage} title={`${f.n} students reached ${STAGE[f.stage]}${i ? `, ${Math.round((f.n / (d.funnel[i - 1].n || 1)) * 100)}% of ${STAGE[d.funnel[i - 1].stage]}` : ''}`}><span>{i ? STAGE[f.stage] : 'Enquired'}</span><span className="track"><i style={{ width: `${(f.n / top) * 100}%` }} /><b>{f.n}</b></span></li>)}</ol>
-          <p className="hint">Open students and enrolments. {d.lost} more were lost along the way.</p></section>
+          <p className="hint">Lost: {d.lost}</p></section>
         <section className="panel"><h2>New enquiries a day</h2><Daily days={d.daily} /></section>
         <section className="panel"><h2>Where students come from</h2>
           <table className="tight"><thead><tr><th>Source</th><th>Enquiries</th><th className="n">Enrolled</th><th className="n">Rate</th></tr></thead><tbody>{d.sources.map((s: any) => <tr key={s.source}><td>{s.source}</td><td><span className="bar"><i style={{ width: `${(s.n / maxSource) * 100}%` }} /></span>{s.n}</td><td className="n">{s.enrolled}</td><td className="n">{Math.round((s.enrolled / s.n) * 100)}%</td></tr>)}</tbody></table></section>
