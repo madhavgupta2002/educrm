@@ -166,6 +166,6 @@ See [docs/INSTALL.md](docs/INSTALL.md). In demo mode the server refuses to open 
 
 ## AI tools and credits
 
-Built with Claude Code (Claude Opus 5.6), which wrote code, tests and documents under my direction. The video's voice is Kokoro, an open text-to-speech model, run locally. EduCRM itself sends nothing to any AI service.
+Built with Claude Code (Claude Opus 5.6), which wrote code, tests and documents under my direction. The voice in the video is my own. EduCRM itself sends nothing to any AI service.
 
 Open source used: React, Vite, TypeScript, Lucide icons, and the Anek Latin and Mukta fonts by Ek Type.
