@@ -35,6 +35,8 @@ test('outside the office range even the page itself is refused; demo routes do n
   for (const p of ['/demo/info', '/phone', '/gw/site']) assert.equal((await get(p)).status, 404, p);
   const pub = `http://127.0.0.1:${gw}`;
   assert.equal((await fetch(`${pub}/gw/site`)).status, 200);
+  assert.equal((await fetch(`${pub}/healthz`, { method: 'HEAD' })).status, 200);
+  for (const p of ['/', '/api/students']) assert.equal((await fetch(pub + p, { method: 'HEAD' })).status, 404, `gateway HEAD ${p}`);
   for (const p of ['/', '/api/me', '/api/students', '/demo/info']) assert.equal((await fetch(pub + p)).status, 404, `gateway ${p}`);
   assert.equal((await fetch(`${pub}/gw/in/whatsapp`, { method: 'POST', body: '{}' })).status, 401, 'no secret configured means refuse, not allow');
 });

@@ -33,9 +33,11 @@ function headers(res: ServerResponse, framable: boolean) {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   if (config.tlsCert || config.trustedProxies) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 }
+// Link checkers and uptime monitors ask with HEAD. Node leaves the body out of the answer by itself.
+const reads = (c: Ctx) => c.method === 'GET' || c.method === 'HEAD';
 function serve(c: Ctx, allow: (path: string) => boolean): boolean {
   const path = c.url.pathname;
-  if (c.method !== 'GET' || !allow(path)) return false;
+  if (!reads(c) || !allow(path)) return false;
   const a = files.get(PAGES[path] ?? path);
   if (!a || (path.endsWith('.html'))) return false;
   const gz = a.gz && /\bgzip\b/.test(String(c.req.headers['accept-encoding']));
@@ -52,7 +54,7 @@ const listener = (side: Side): RequestListener => async (req: IncomingMessage, r
   headers(res, config.demo && ['/phone', '/join', '/consent'].includes(url.pathname));
   try {
     side.before?.(c);
-    if (c.method === 'GET' && url.pathname === '/healthz') { res.end('ok'); return; }
+    if (reads(c) && url.pathname === '/healthz') { res.end('ok'); return; }
     if (serve(c, side.pages)) return;
     if (c.method !== 'GET') { c.raw = await readBody(req); if (!url.pathname.startsWith('/gw/in/')) c.body = parseJson(c.raw); }
     for (const { prefix, router } of side.routers) if (url.pathname.startsWith(prefix) && (await router.handle(c))) return;
