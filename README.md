@@ -100,7 +100,7 @@ A counsellor works from one list, in order of who needs a reply.
 
 ### Cost per user, 15 marks
 
-**₹19.24 a counsellor seat each month**, with 50 counsellors. It covers one small office PC, a backup disk, a UPS, power and a domain name. Calls and messages add about ₹363 at the usage in the [cost sheet](docs/cost-per-user.xlsx), where every figure can be changed.
+**₹19.24 a counsellor seat each month**, with 50 counsellors. It covers one small office PC, a backup disk, a UPS, power and a domain name. With calls and messages it is about ₹382, and with four hours of IT help a month about ₹422. The usage is assumed, and every figure can be changed in the [cost sheet](docs/cost-per-user.xlsx).
 
 ## What it does
 

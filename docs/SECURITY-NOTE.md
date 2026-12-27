@@ -29,6 +29,7 @@
 ## What it can't stop
 
 - A person can photograph a screen or write down what they hear. The watermark and view limit make that traceable and slow.
+- Remote desktop into an office PC looks like someone sitting at it. EduCRM can't detect that, so block those tools on the PCs and the firewall.
 - Whoever runs the server holds the main key, and an administrator on a registered PC could misuse it while signed in. Keep both jobs to few, named people.
 - WhatsApp, SMS, email and phone companies carry the messages, so they see numbers. Sign data-processing terms with each.
 - This has been tested by its author, not by an outside security firm. Get an independent test before real student data goes in.

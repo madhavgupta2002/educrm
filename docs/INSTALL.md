@@ -88,4 +88,5 @@ Keep the backup disk in the office.
 
 - Try each provider with a test number.
 - Turn on disk encryption and screen locks on every registered PC.
+- Block remote desktop tools (RDP, AnyDesk, TeamViewer, Chrome Remote Desktop) on those PCs and at the firewall. To EduCRM they look like someone sitting at the desk.
 - Get an independent security test.
